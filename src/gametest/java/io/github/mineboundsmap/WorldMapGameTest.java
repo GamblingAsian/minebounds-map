@@ -33,7 +33,7 @@ public final class WorldMapGameTest implements FabricClientGameTest {
 			world = singleplayer;
 			run("gamemode creative @a");
 			freeKey();
-			SiteScript script = new SiteScript(MapView.DEFAULT, List.of(SPAWN, ISLAND, CAMP), Map.of(), List.of("Common", "Rare"));
+			SiteScript script = new SiteScript(MapView.DEFAULT, List.of(SPAWN, ISLAND, CAMP), Map.of(), List.of("Common", "Rare"), null);
 			var images = WorldMap.images(standIn(), script);
 			context.runOnClient(client -> WorldMap.show(images, script));
 			check("the map is on the graphics card", WorldMap.state == WorldMap.State.READY);
@@ -190,7 +190,7 @@ public final class WorldMapGameTest implements FabricClientGameTest {
 		}
 
 		context.waitTicks(3);
-		context.takeScreenshot("live");
+		context.takeScreenshot("live-picture");
 
 		if (WorldMap.state != WorldMap.State.READY) {
 			WorldMapClient.LOGGER.warn("[test] SKIPPED the real map: {}", WorldMap.state);
@@ -198,6 +198,12 @@ public final class WorldMapGameTest implements FabricClientGameTest {
 		}
 
 		check("the real map has its places: " + WorldMap.places.size(), WorldMap.places.size() > 250);
+		while (WorldMap.sharp == null && System.currentTimeMillis() < end) {
+			context.waitTick();
+		}
+
+		check("the land is there", WorldMap.sharp != null);
+		sharp("live");
 		check("the real map has its icons: " + WorldMap.icons.keySet(),
 				WorldMap.places.stream().allMatch(place -> WorldMap.icons.containsKey(place.icon())));
 
@@ -207,21 +213,38 @@ public final class WorldMapGameTest implements FabricClientGameTest {
 
 		check("the real map has an arrow", screen().arrow != null);
 		key(InputConstants.KEY_SPACE);
-		context.takeScreenshot("live-player");
+		sharp("live-player");
 		context.getInput().scroll(6);
-		context.waitTicks(3);
-		context.takeScreenshot("live-close");
+		context.takeScreenshot("live-close-moving");
+		sharp("live-close");
+		context.getInput().scroll(20);
+		sharp("live-closest");
+		context.getInput().scroll(-6);
 		type("arcanite");
 		check("the real map finds drops: " + screen().results().size(), screen().results().size() > 5);
 		context.takeScreenshot("live-search");
 		key(InputConstants.KEY_RETURN);
 		check("Enter goes to the first result", screen().selected() == screen().results().getFirst().place());
-		context.takeScreenshot("live-found");
+		sharp("live-found");
 		key(InputConstants.KEY_ESCAPE);
 		context.getInput().scroll(-9);
-		context.waitTicks(3);
-		context.takeScreenshot("live-far");
+		sharp("live-far");
 		key(InputConstants.KEY_ESCAPE);
+	}
+
+	/** Waits until the map is as sharp as it gets, and takes a screenshot. */
+	private void sharp(String name) {
+		context.waitTicks(3);
+		long start = System.currentTimeMillis();
+
+		while (!context.computeOnClient(client -> WorldMap.sharp.finished()) && System.currentTimeMillis() < start + 60_000) {
+			context.waitTick();
+		}
+
+		WorldMapClient.LOGGER.info("[test] {} was sharp after {} ms", name, System.currentTimeMillis() - start);
+		check(name + " is sharp", context.computeOnClient(client -> WorldMap.sharp.finished() && WorldMap.sharp.works()));
+		context.waitTicks(2);
+		context.takeScreenshot(name);
 	}
 
 	/** Green land and blue sea, with a line every 256 pixels, see-through at the corners. */

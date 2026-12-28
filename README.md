@@ -34,6 +34,8 @@ The map looks north-east, like the one on the site: up is north-east and right i
 - The map belongs to MineBounds, so it is not in this repository or the jar. The game downloads it from
   minebounds.com when you first open it and keeps a copy in the `mineboundsmap` folder of your game. It only
   downloads it again when the site has a new one.
+- What you see is drawn on your computer from the land that the site's map is made of, so it is sharp at every zoom.
+  While you move, you briefly see a rougher version. If the land can't be read, you get the site's picture instead.
 - The places, their icons and the map's position are read from the script behind the site's map. If the site changes, the
   map still opens, but the places may be missing. If the map's size changes too, the arrow stays off, because
   it could be in the wrong place.

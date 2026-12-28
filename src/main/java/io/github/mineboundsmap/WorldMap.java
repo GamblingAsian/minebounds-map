@@ -7,6 +7,7 @@ import com.mojang.renderpearl.api.commands.CommandEncoder;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import io.github.mineboundsmap.core.MapView;
+import io.github.mineboundsmap.core.Painter;
 import io.github.mineboundsmap.core.Picture;
 import io.github.mineboundsmap.core.Place;
 import io.github.mineboundsmap.core.SiteScript;
@@ -41,6 +42,8 @@ final class WorldMap {
 	static List<Place> places = List.of();
 	static List<String> rarities = List.of();
 	static GpuTextureView texture;
+	/** Draws the map sharper than the picture. Null until the land is there, or if the site no longer has it. */
+	static SharpMap sharp;
 	/** The site's icons, side by side in one picture, and which one is where. */
 	static GpuTextureView iconTexture;
 	static Map<String, Icon> icons = Map.of();
@@ -62,6 +65,7 @@ final class WorldMap {
 				Picture picture = MapSite.picture();
 				Images images = images(picture, script);
 				Minecraft.getInstance().execute(() -> show(images, script));
+				sharpen(script);
 			} catch (Exception | LinkageError e) {
 				WorldMapClient.LOGGER.warn("Could not load the world map", e);
 				Minecraft.getInstance().execute(() -> state = State.FAILED);
@@ -69,6 +73,25 @@ final class WorldMap {
 		}, "mineboundsmap-load");
 		thread.setDaemon(true);
 		thread.start();
+	}
+
+	/** The picture is already on the screen, so this may take a while or fail. */
+	private static void sharpen(SiteScript script) {
+		if (script == null || script.ground() == null) {
+			WorldMapClient.LOGGER.warn("The site's script does not tell how to read the land, so the map stays a picture");
+			return;
+		}
+
+		try {
+			Painter painter = new Painter(MapSite.ground(script.ground()), script.view());
+			Minecraft.getInstance().execute(() -> {
+				if (placed && sharp == null) {
+					sharp = new SharpMap(painter);
+				}
+			});
+		} catch (Exception | LinkageError e) {
+			WorldMapClient.LOGGER.warn("Could not read the land, so the map stays a picture", e);
+		}
 	}
 
 	/** script may be null. */
@@ -164,15 +187,18 @@ final class WorldMap {
 		}
 	}
 
-	private static GpuTextureView upload(String name, List<NativeImage> levels) {
+	static GpuTextureView upload(String name, List<NativeImage> levels) {
 		GpuTexture gpu = RenderSystem.getDevice().createTexture(name, GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_TEXTURE_BINDING,
 				GpuFormat.RGBA8_UNORM, levels.getFirst().getWidth(), levels.getFirst().getHeight(), 1, levels.size());
+		write(gpu, levels);
+		return RenderSystem.getDevice().createTextureView(gpu);
+	}
+
+	static void write(GpuTexture gpu, List<NativeImage> levels) {
 		CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
 
 		for (int level = 0; level < levels.size(); level++) {
 			levels.get(level).writeToGpuTexture(encoder, gpu, level, 0, 0, 0);
 		}
-
-		return RenderSystem.getDevice().createTextureView(gpu);
 	}
 }

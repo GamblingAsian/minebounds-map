@@ -32,7 +32,7 @@ public final class WorldMapScreen extends Screen {
 
 	private static final double ZOOM_STEP = 1.25;
 	/** Closest zoom, in screen pixels per block. */
-	private static final double CLOSEST = 8;
+	private static final double CLOSEST = 24;
 	private static final int BACKGROUND = 0xFF0B0E14;
 	private static final int BAR = 0xB0000000;
 	private static final int WHITE = 0xFFFFFFFF;
@@ -186,6 +186,33 @@ public final class WorldMapScreen extends Screen {
 	}
 
 	private void drawMap(GuiGraphicsExtractor graphics) {
+		SharpMap sharp = WorldMap.sharp;
+
+		if (sharp != null) {
+			var window = minecraft.getWindow();
+			double step = 1 / (zoom * window.getGuiScale());
+			sharp.update(middleX - width / 2.0 / zoom, middleY - height / 2.0 / zoom, step, window.getWidth(), window.getHeight());
+		}
+
+		// The picture fills what is not drawn sharp yet.
+		if (sharp == null || !sharp.covers(middleX - width / 2.0 / zoom, middleY - height / 2.0 / zoom,
+				middleX + width / 2.0 / zoom, middleY + height / 2.0 / zoom)) {
+			drawPicture(graphics);
+		}
+
+		if (sharp != null && sharp.texture() != null) {
+			var pose = graphics.pose();
+			pose.pushMatrix();
+			pose.translate((float) windowX(sharp.left()), (float) windowY(sharp.top()));
+			pose.scale((float) (zoom * sharp.step()), (float) (zoom * sharp.step()));
+			graphics.blit(sharp.texture(), RenderSystem.getSamplerCache().getSampler(AddressMode.CLAMP_TO_EDGE,
+					AddressMode.CLAMP_TO_EDGE, FilterMode.LINEAR, FilterMode.LINEAR, false),
+					0, 0, sharp.width(), sharp.height(), 0, 1, 0, 1);
+			pose.popMatrix();
+		}
+	}
+
+	private void drawPicture(GuiGraphicsExtractor graphics) {
 		var pose = graphics.pose();
 		pose.pushMatrix();
 		pose.translate((float) windowX(0), (float) windowY(0));
