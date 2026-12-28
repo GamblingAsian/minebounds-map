@@ -17,9 +17,11 @@ import java.util.regex.Pattern;
 
 /**
  * Reads the picture's position, the places and their icons (PNG files) from the script behind
- * https://minebounds.com/worldmap. rarities are the names that a drop's rarity counts through.
+ * https://minebounds.com/worldmap. rarities are the names that a drop's rarity counts through. ground is null if the
+ * script no longer says how to read the land.
  */
-public record SiteScript(MapView view, List<Place> places, Map<String, byte[]> icons, List<String> rarities) {
+public record SiteScript(MapView view, List<Place> places, Map<String, byte[]> icons, List<String> rarities,
+		Ground.Info ground) {
 	private static final Pattern SCRIPT = Pattern.compile("/_nuxt/[\\w-]+\\.js");
 	/** Where the script puts its data together: C={view:xe,ground:ke,icons:Se,...}. The short names change. */
 	private static final Pattern DATA = Pattern.compile("=\\{(view:[\\w$]+,[\\w$:,]*markers:[\\w$:,]+)}");
@@ -65,7 +67,18 @@ public record SiteScript(MapView view, List<Place> places, Map<String, byte[]> i
 			}
 		});
 		return new SiteScript(new MapView(view.get("left").getAsInt(), view.get("top").getAsInt(),
-				view.get("width").getAsInt(), view.get("height").getAsInt()), List.copyOf(places), icons, rarities);
+				view.get("width").getAsInt(), view.get("height").getAsInt()), List.copyOf(places), icons, rarities,
+				ground(script, before, names.get("ground")));
+	}
+
+	private static Ground.Info ground(String script, String before, String name) {
+		try {
+			JsonObject size = value(before, name).getAsJsonObject();
+			return Ground.Info.read(script, size.get("columns").getAsInt(), size.get("rows").getAsInt(),
+					size.get("x").getAsInt(), size.get("z").getAsInt());
+		} catch (RuntimeException e) {
+			return null;
+		}
 	}
 
 	/** What the script sets this name to: a list or an object, as it is or inside JSON.parse(). */

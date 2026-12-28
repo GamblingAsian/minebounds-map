@@ -1,5 +1,6 @@
 package io.github.mineboundsmap;
 
+import io.github.mineboundsmap.core.Ground;
 import io.github.mineboundsmap.core.Picture;
 import io.github.mineboundsmap.core.SiteScript;
 import java.io.IOException;
@@ -104,6 +105,34 @@ final class MapSite {
 			WorldMapClient.LOGGER.warn("Could not read the saved places", e);
 			return null;
 		}
+	}
+
+	/** The land that the map is drawn from. */
+	static Ground ground(Ground.Info info) throws IOException, InterruptedException {
+		Path file = CACHE.resolve("ground.bin");
+		Path name = CACHE.resolve("ground.bin.name");
+
+		// Its name also changes whenever what is in it does.
+		if (Files.exists(file) && Files.exists(name) && info.path().equals(Files.readString(name))) {
+			try {
+				return Ground.read(info, Files.readAllBytes(file));
+			} catch (IOException e) {
+				WorldMapClient.LOGGER.warn("The saved land is broken", e);
+			}
+		}
+
+		HttpResponse<byte[]> response = HTTP.send(request(info.path()).build(), HttpResponse.BodyHandlers.ofByteArray());
+
+		if (response.statusCode() != 200) {
+			throw new IOException(info.path() + " got HTTP " + response.statusCode());
+		}
+
+		Ground ground = Ground.read(info, response.body());
+		Files.createDirectories(CACHE);
+		Files.deleteIfExists(name);
+		Files.write(file, response.body());
+		Files.writeString(name, info.path());
+		return ground;
 	}
 
 	private static String text(String path) throws IOException, InterruptedException {

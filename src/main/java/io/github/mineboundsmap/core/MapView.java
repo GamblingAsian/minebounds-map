@@ -9,11 +9,11 @@ public record MapView(int left, int top, int width, int height) {
 	/** The picture on minebounds.com on 2026-12-28. The site's own numbers are used when they can be read. */
 	public static final MapView DEFAULT = new MapView(-1980, -1094, 4097, 2231);
 
-	private static final double DIAGONAL = Math.sqrt(0.5);
+	static final double DIAGONAL = Math.sqrt(0.5);
 	private static final double PITCH = Math.toRadians(35);
-	private static final double DOWN = DIAGONAL * Math.sin(PITCH);
+	static final double DOWN = DIAGONAL * Math.sin(PITCH);
 	/** Heights are drawn at 55% of their real size. */
-	private static final double UP = 0.55 * Math.cos(PITCH);
+	static final double UP = 0.55 * Math.cos(PITCH);
 
 	/** Pixels from the left edge of the picture. */
 	public double x(double blockX, double blockZ) {
