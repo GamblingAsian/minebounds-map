@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "mineboundsmap",
+  "version": "${version}",
+  "name": "MineBounds Map",
+  "description": "Opens the MineBounds world map in full screen, with an arrow where you are.",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["io.github.mineboundsmap.WorldMapClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.4.1",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}
