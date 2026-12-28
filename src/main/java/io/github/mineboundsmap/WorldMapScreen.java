@@ -39,7 +39,7 @@ public final class WorldMapScreen extends Screen {
 	private static final int GRAY = 0xFFB8B8B8;
 	private static final int ARROW = 0xFFFF3030;
 	private static final int BAR_HEIGHT = 14;
-	private static final int PANEL = 0xD0101820;
+	private static final int PANEL = 0xEC101820;
 	private static final int CYAN = 0xFF44C0CC;
 	private static final int YELLOW = 0xFFFFD36B;
 	/** From common to extremely rare, in the site's colors. */
@@ -52,7 +52,10 @@ public final class WorldMapScreen extends Screen {
 	private static final int HEADER = 15;
 	private static final int LAYER_ROW = 14;
 	private static final int RESULT_ROW = 22;
-	private static final int DETAILS_WIDTH = 230;
+	private static final int DETAILS_WIDTH = 200;
+	private static final int LINE = 10;
+	/** Longer details are cut off under the mouse, but not after a click. */
+	private static final int HOVER_LINES = 12;
 
 	private record Marker(Place place, int x, int y, int size, boolean faded) {
 		boolean touches(double mouseX, double mouseY) {
@@ -73,6 +76,7 @@ public final class WorldMapScreen extends Screen {
 	private List<Search.Result> results = List.of();
 	private Set<Place> found = Set.of();
 	private int firstResult;
+	private int firstLine;
 	/** The place that was clicked, on the map or in the results. */
 	private Place selected;
 	private List<Marker> markers = List.of();
@@ -367,23 +371,63 @@ public final class WorldMapScreen extends Screen {
 
 	/** The marker under the mouse, the front one first, or null. */
 	private Marker markerAt(double x, double y) {
-		if (overPanel(x, y) || y >= height - BAR_HEIGHT) {
+		if (overPanel(x, y) || overCard(x, y) || y >= height - BAR_HEIGHT) {
 			return null;
 		}
 
 		return markers.reversed().stream().filter(marker -> marker.touches(x, y)).findFirst().orElse(null);
 	}
 
-	/** What the site tells about the place under the mouse, or else about the one that was clicked. */
+	/** What the site tells about the place that was clicked, on the right, and about the one under the mouse. */
 	private void drawDetails(GuiGraphicsExtractor graphics) {
+		if (selected != null) {
+			List<FormattedCharSequence> lines = details(selected);
+			int left = cardLeft();
+			int visible = Math.min(lines.size(), cardLines());
+			firstLine = Math.clamp(firstLine, 0, lines.size() - visible);
+			graphics.fill(left, MARGIN, width - MARGIN, cardBottom(), PANEL);
+
+			for (int row = 0; row < visible; row++) {
+				graphics.text(font, lines.get(firstLine + row), left + 5, MARGIN + 5 + row * LINE, WHITE, true);
+			}
+
+			if (lines.size() > visible) {
+				int track = cardBottom() - MARGIN;
+				int thumb = Math.max(8, track * visible / lines.size());
+				int top = MARGIN + (track - thumb) * firstLine / (lines.size() - visible);
+				graphics.fill(width - MARGIN - 2, top, width - MARGIN, top + thumb, GRAY);
+			}
+		}
+
 		Marker marker = markerAt(graphics.mouseX(), graphics.mouseY());
 
-		if (marker != null) {
-			graphics.setTooltipForNextFrame(details(marker.place()), graphics.mouseX(), graphics.mouseY());
-		} else if (selected != null) {
-			markers.stream().filter(other -> other.place() == selected).findFirst().ifPresent(other ->
-					graphics.setTooltipForNextFrame(details(selected), other.x(), other.y()));
+		if (marker != null && marker.place() != selected) {
+			List<FormattedCharSequence> lines = details(marker.place());
+
+			if (lines.size() > HOVER_LINES) {
+				lines = new ArrayList<>(lines.subList(0, HOVER_LINES - 1));
+				lines.add(colored("Click to see everything", GRAY).getVisualOrderText());
+			}
+
+			graphics.setTooltipForNextFrame(lines, graphics.mouseX(), graphics.mouseY());
 		}
+	}
+
+	private int cardLeft() {
+		return width - MARGIN - DETAILS_WIDTH - 12;
+	}
+
+	/** How many lines fit between the top of the window and the bar at the bottom. */
+	private int cardLines() {
+		return Math.max(1, (height - BAR_HEIGHT - 2 * MARGIN - 9) / LINE);
+	}
+
+	private int cardBottom() {
+		return MARGIN + 9 + Math.min(details(selected).size(), cardLines()) * LINE;
+	}
+
+	private boolean overCard(double x, double y) {
+		return selected != null && x >= cardLeft() && x < width - MARGIN && y >= MARGIN && y < cardBottom();
 	}
 
 	private List<FormattedCharSequence> details(Place place) {
@@ -507,6 +551,7 @@ public final class WorldMapScreen extends Screen {
 	/** Selects a place and goes there. */
 	private void show(Place place) {
 		selected = place;
+		firstLine = 0;
 		zoom = Math.clamp(Math.max(zoom, 3.0 / minecraft.getWindow().getGuiScale()), whole(), closest());
 		moveTo(WorldMap.view.x(place.x(), place.z()), WorldMap.view.y(place.x(), place.y(), place.z()));
 	}
@@ -528,7 +573,7 @@ public final class WorldMapScreen extends Screen {
 
 		if (overPanel(event.x(), event.y())) {
 			clickPanel(event.x(), event.y());
-		} else {
+		} else if (!overCard(event.x(), event.y())) {
 			pressed = true;
 			dragged = 0;
 		}
@@ -589,6 +634,7 @@ public final class WorldMapScreen extends Screen {
 		if (pressed && dragged < 3) {
 			Marker marker = markerAt(event.x(), event.y());
 			selected = marker == null ? null : marker.place();
+			firstLine = 0;
 		}
 
 		pressed = false;
@@ -604,6 +650,11 @@ public final class WorldMapScreen extends Screen {
 
 		if (overPanel(mouseX, mouseY)) {
 			firstResult = Math.clamp(firstResult - (int) Math.signum(scrollY), 0, Math.max(0, results.size() - visibleResults()));
+			return true;
+		}
+
+		if (overCard(mouseX, mouseY)) {
+			firstLine = Math.max(0, firstLine - 3 * (int) Math.signum(scrollY));
 			return true;
 		}
 

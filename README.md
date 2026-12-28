@@ -16,7 +16,7 @@ Fabric Loader 0.20.1+ and Fabric API for 26.4.1. Minecraft 26.4.1 needs Java 25.
 | Move the map | Drag |
 | Zoom | Scroll |
 | Go to your arrow | `Space` |
-| Read about a place | Point at its icon, or click it to keep it open |
+| Read about a place | Point at its icon, or click it to see everything |
 | Find a place, mob, block or drop | Type in the search box, then press `Enter` or click a result |
 | Choose what is on the map | Click the kinds in **Map Layers** |
 | Check for and download a new version | `/updateworldmap` |

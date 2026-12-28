@@ -131,7 +131,7 @@ public final class WorldMapGameTest implements FabricClientGameTest {
 		double[] camp = screen().drawn(Layer.HOSTILE).getFirst();
 		check("and the map goes there", Math.abs(camp[0] - width() / 2.0) < 2 && Math.abs(camp[1] - height() / 2.0) < 2);
 		context.takeScreenshot("stand-in-search");
-		click(width() - 30, height() - 60);
+		click(width() / 2.0, height() - 40);
 		check("a click on nothing selects nothing", screen().selected() == null);
 		click(camp[0], camp[1]);
 		check("a click on an icon selects it", screen().selected() == CAMP);
@@ -215,7 +215,12 @@ public final class WorldMapGameTest implements FabricClientGameTest {
 		check("the real map finds drops: " + screen().results().size(), screen().results().size() > 5);
 		context.takeScreenshot("live-search");
 		key(InputConstants.KEY_RETURN);
+		check("Enter goes to the first result", screen().selected() == screen().results().getFirst().place());
 		context.takeScreenshot("live-found");
+		key(InputConstants.KEY_ESCAPE);
+		context.getInput().scroll(-9);
+		context.waitTicks(3);
+		context.takeScreenshot("live-far");
 		key(InputConstants.KEY_ESCAPE);
 	}
 
