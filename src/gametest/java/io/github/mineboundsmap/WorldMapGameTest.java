@@ -1,12 +1,15 @@
 package io.github.mineboundsmap;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import io.github.mineboundsmap.core.Layer;
 import io.github.mineboundsmap.core.MapView;
 import io.github.mineboundsmap.core.Picture;
 import io.github.mineboundsmap.core.Place;
 import io.github.mineboundsmap.core.SiteScript;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.stream.Stream;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -15,8 +18,9 @@ import net.minecraft.client.KeyMapping;
 
 /** Checks the map with a drawn stand-in, then opens the real one from minebounds.com. */
 public final class WorldMapGameTest implements FabricClientGameTest {
-	private static final Place SPAWN = new Place("Wardenfall", 21.5, 121, 320.5);
-	private static final Place ISLAND = new Place("I · Island of Isolation", -412.1, 68, 1229.2);
+	private static final Place SPAWN = place(Layer.SPAWN, "Wardenfall", 21.5, 121, 320.5, List.of());
+	private static final Place ISLAND = place(Layer.MINES, "Island of Isolation", -412.1, 68, 1229.2, List.of());
+	private static final Place CAMP = place(Layer.HOSTILE, "Undead Crypt", -1000, 80, 0, List.of(new Place.Drop("Arcanite", 1)));
 
 	private ClientGameTestContext context;
 	private TestSingleplayerContext world;
@@ -29,12 +33,15 @@ public final class WorldMapGameTest implements FabricClientGameTest {
 			world = singleplayer;
 			run("gamemode creative @a");
 			freeKey();
-			var levels = WorldMap.levels(standIn());
-			context.runOnClient(client -> WorldMap.show(levels, new SiteScript(MapView.DEFAULT, List.of(SPAWN, ISLAND))));
+			SiteScript script = new SiteScript(MapView.DEFAULT, List.of(SPAWN, ISLAND, CAMP), Map.of(), List.of("Common", "Rare"));
+			var images = WorldMap.images(standIn(), script);
+			context.runOnClient(client -> WorldMap.show(images, script));
 			check("the map is on the graphics card", WorldMap.state == WorldMap.State.READY);
 			arrow();
 			moveAndZoom();
 			outside();
+			search();
+			layers();
 			live();
 		}
 	}
@@ -110,6 +117,66 @@ public final class WorldMapGameTest implements FabricClientGameTest {
 		key(InputConstants.KEY_ESCAPE);
 	}
 
+	private void search() {
+		stand(SPAWN, 0);
+		key(InputConstants.KEY_U);
+		type("u");
+		check("U is a letter in the search box", screen().results().size() == 1);
+		key(InputConstants.KEY_ESCAPE);
+		check("Esc empties the search box first", screen().results().isEmpty());
+		type("arcan");
+		check("a drop is found", screen().results().size() == 1 && screen().results().getFirst().place() == CAMP);
+		click(60, 50);
+		check("a result is selected by a click", screen().selected() == CAMP);
+		double[] camp = screen().drawn(Layer.HOSTILE).getFirst();
+		check("and the map goes there", Math.abs(camp[0] - width() / 2.0) < 2 && Math.abs(camp[1] - height() / 2.0) < 2);
+		context.takeScreenshot("stand-in-search");
+		click(width() - 30, height() - 60);
+		check("a click on nothing selects nothing", screen().selected() == null);
+		click(camp[0], camp[1]);
+		check("a click on an icon selects it", screen().selected() == CAMP);
+		key(InputConstants.KEY_U);
+		check("U closes the map again after searching", context.computeOnClient(client -> client.gui.screen() == null));
+	}
+
+	private void layers() {
+		key(InputConstants.KEY_U);
+		check("camps are there", screen().drawn(Layer.HOSTILE).size() == 1);
+		// The third row of the list, under the search box.
+		click(60, 25 + 15 + 2 * 14 + 7);
+		check("a click turns camps off", screen().drawn(Layer.HOSTILE).isEmpty() && screen().drawn(Layer.MINES).size() == 1);
+		check("which is saved", MapConfig.load().hidden.equals(Set.of("hostile")));
+		type("arcan");
+		check("the search still finds them", screen().drawn(Layer.HOSTILE).size() == 1);
+		key(InputConstants.KEY_ESCAPE);
+		click(4 + 168 - 15, 25 + 7);
+		check("Show All", screen().drawn(Layer.HOSTILE).size() == 1);
+		click(4 + 168 - 15, 25 + 7);
+		check("Hide All", screen().drawn(Layer.HOSTILE).isEmpty() && screen().drawn(Layer.SPAWN).isEmpty());
+		context.takeScreenshot("all-off");
+		click(4 + 168 - 15, 25 + 7);
+		check("nothing is off", MapConfig.load().hidden.isEmpty());
+		key(InputConstants.KEY_ESCAPE);
+	}
+
+	private void type(String text) {
+		click(60, 12);
+		context.getInput().typeChars(text);
+		context.waitTicks(3);
+	}
+
+	private void click(double x, double y) {
+		int scale = context.computeOnClient(client -> client.getWindow().getGuiScale());
+		context.getInput().setCursorPos(x * scale, y * scale);
+		context.waitTicks(2);
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		context.waitTicks(3);
+	}
+
+	private static Place place(Layer layer, String name, double x, double y, double z, List<Place.Drop> drops) {
+		return new Place(layer, layer.icon, name, layer.label, null, x, y, z, List.of(), List.of(), drops, null);
+	}
+
 	/** Does not fail when the site cannot be reached, so that its outage does not stop a release. */
 	private void live() {
 		context.runOnClient(client -> WorldMap.state = WorldMap.State.NONE);
@@ -130,13 +197,25 @@ public final class WorldMapGameTest implements FabricClientGameTest {
 			return;
 		}
 
-		check("the real map has its places: " + WorldMap.places.size(), WorldMap.places.size() > 30);
+		check("the real map has its places: " + WorldMap.places.size(), WorldMap.places.size() > 250);
+		check("the real map has its icons: " + WorldMap.icons.keySet(),
+				WorldMap.places.stream().allMatch(place -> WorldMap.icons.containsKey(place.icon())));
+
+		for (Layer layer : Layer.values()) {
+			check("the real map has " + layer.label, WorldMap.places.stream().anyMatch(place -> place.layer() == layer));
+		}
+
 		check("the real map has an arrow", screen().arrow != null);
 		key(InputConstants.KEY_SPACE);
 		context.takeScreenshot("live-player");
 		context.getInput().scroll(6);
 		context.waitTicks(3);
 		context.takeScreenshot("live-close");
+		type("arcanite");
+		check("the real map finds drops: " + screen().results().size(), screen().results().size() > 5);
+		context.takeScreenshot("live-search");
+		key(InputConstants.KEY_RETURN);
+		context.takeScreenshot("live-found");
 		key(InputConstants.KEY_ESCAPE);
 	}
 

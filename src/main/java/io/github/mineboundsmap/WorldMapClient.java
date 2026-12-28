@@ -18,9 +18,12 @@ public final class WorldMapClient implements ClientModInitializer {
 	public static final Logger LOGGER = LoggerFactory.getLogger("mineboundsmap");
 
 	static KeyMapping open;
+	static MapConfig config;
 
 	@Override
 	public void onInitializeClient() {
+		config = MapConfig.load();
+
 		// Every launch, with no setting to turn it off. The result is shown once you join a world.
 		AutoUpdater.start();
 

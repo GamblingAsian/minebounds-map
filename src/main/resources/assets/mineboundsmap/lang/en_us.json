@@ -7,5 +7,11 @@
   "screen.mineboundsmap.changed": "MineBounds changed its map, so your arrow is off until this mod is updated.",
   "screen.mineboundsmap.outside": "You are off this map: %s",
   "screen.mineboundsmap.you": "You: %s",
-  "screen.mineboundsmap.help": "Drag to move, scroll to zoom, Space to find yourself"
+  "screen.mineboundsmap.help": "Drag to move, scroll to zoom, Space to find yourself",
+  "screen.mineboundsmap.search": "Search places, mobs, drops...",
+  "screen.mineboundsmap.layers": "Map Layers",
+  "screen.mineboundsmap.show_all": "Show All",
+  "screen.mineboundsmap.hide_all": "Hide All",
+  "screen.mineboundsmap.found": "%s on the map",
+  "screen.mineboundsmap.none": "Nothing on the map matches that."
 }

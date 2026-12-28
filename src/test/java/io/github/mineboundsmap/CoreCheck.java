@@ -2,6 +2,8 @@ package io.github.mineboundsmap;
 
 import io.github.mineboundsmap.core.MapView;
 import io.github.mineboundsmap.core.Picture;
+import io.github.mineboundsmap.core.Place;
+import io.github.mineboundsmap.core.Search;
 import io.github.mineboundsmap.core.SiteScript;
 import io.github.mineboundsmap.core.Versions;
 import java.io.IOException;
@@ -42,14 +44,33 @@ public final class CoreCheck {
 		check(SiteScript.scripts("<script src=\"/_nuxt/Ab-1_.js\"></script><link href=\"/_nuxt/x.css\"><a href=\"/_nuxt/Ab-1_.js\">")
 				.equals(List.of("/_nuxt/Ab-1_.js")), "script names");
 		check(SiteScript.read("const a={left:1,top:2,width:3,height:4}") == null, "a script without places");
-		SiteScript read = SiteScript.read("const xe={left:-5,top:-6,width:70,height:80},b=[1],_e=JSON.parse(`["
-				+ "{\"id\":\"x\",\"layer\":\"special\",\"type\":\"Special Mine\",\"name\":\"Delve\",\"x\":1,\"y\":2,\"z\":3},"
-				+ "{\"id\":\"y\",\"layer\":\"hostile\",\"type\":\"Hostile Camp\",\"name\":\"Camp\",\"x\":1,\"y\":2,\"z\":3},"
-				+ "{\"id\":\"z\",\"layer\":\"mines\",\"type\":\"Mine A\",\"name\":\"Amethyst Cavern\",\"x\":1.5,\"y\":2,\"z\":-3}"
-				+ "]`),Te=[{name:\"more\"}];");
+		SiteScript read = SiteScript.read("const xe={left:-5,top:-6,width:70,height:80},$e=JSON.parse('{\"a\":\"data:image/png;base64,AQID\"}'),"
+				+ "ze=[\"Common\",\"Rare\"],_e=JSON.parse(`["
+				+ "{\"id\":\"x\",\"icon\":\"special-mine\",\"layer\":\"special\",\"type\":\"Special Mine\",\"name\":\"Delve\",\"x\":1,\"y\":2,\"z\":3,"
+				+ "\"schedule\":{\"start\":600000,\"open\":30,\"closed\":270}},"
+				+ "{\"id\":\"y\",\"icon\":\"camp-hostile\",\"layer\":\"hostile\",\"type\":\"Hostile Camp\",\"sub\":\"Attacks\",\"name\":\"Old Camp\",\"x\":1,\"y\":2,\"z\":3,"
+				+ "\"mobs\":[[\"Archer\",2,27],[\"Bee\",1]],\"drops\":[[1,1],[0,0]]},"
+				+ "{\"id\":\"f\",\"icon\":\"flight\",\"layer\":\"flight\",\"type\":\"Flight Point\",\"name\":\"Camp\",\"x\":1,\"y\":2,\"z\":3},"
+				+ "{\"id\":\"z\",\"icon\":\"a\",\"layer\":\"mines\",\"type\":\"Mine A\",\"name\":\"Campsite\",\"x\":1.5,\"y\":2,\"z\":-3,\"blocks\":[\"Stone\",\"Coal\"]}"
+				+ "]`),Te=[{name:\"more\"}],Re=[\"Arrow\",\"Trader's Charm\"],C={view:xe,icons:$e,rarities:ze,markers:_e,regions:Te,items:Re},De=1;");
 		check(read.view().equals(new MapView(-5, -6, 70, 80)), "view " + read.view());
-		check(read.places().size() == 2 && read.places().get(0).name().equals("A · Amethyst Cavern")
-				&& read.places().get(0).z() == -3 && read.places().get(1).name().equals("Delve"), "places " + read.places());
+		check(read.places().size() == 3 && read.places().get(2).z() == -3 && read.places().get(2).blocks().size() == 2, "places " + read.places());
+		check(read.icons().get("a").length == 3 && read.rarities().equals(List.of("Common", "Rare")), "icons and rarities");
+		Place camp = read.places().get(1);
+		check(camp.mobs().get(0).title().equals("Archer, Lv 27") && camp.mobs().get(1).title().equals("Bee")
+				&& camp.drops().get(0).equals(new Place.Drop("Trader's Charm", 1)), "camp " + camp);
+		Place.Schedule times = read.places().get(0).schedule();
+		check(!times.isOpen(0) && times.untilChange(0) == 600_000 && times.isOpen(600_000) && times.untilChange(600_000) == 1_800_000
+				&& !times.isOpen(2_400_000) && times.untilChange(2_400_000) == 270 * 60_000, "times");
+		check(found(read, " CAMP ").equals(List.of("Campsite", "Old Camp")), "names that start with it first");
+		check(found(read, "archer, lv 27").equals(List.of("Old Camp")) && found(read, "coal").equals(List.of("Campsite")), "mobs and blocks");
+		check(found(read, "charm").equals(List.of("Old Camp"))
+				&& Search.find(read.places(), "charm").getFirst().why().equals("Drops Trader's Charm"), "drops");
+		check(found(read, "").isEmpty() && found(read, "nothing like it").isEmpty(), "no results");
+	}
+
+	private static List<String> found(SiteScript script, String typed) {
+		return Search.find(script.places(), typed).stream().map(result -> result.place().name()).toList();
 	}
 
 	/** Red on the left, blue on the right, see-through at the bottom left. */

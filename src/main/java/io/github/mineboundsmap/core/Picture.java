@@ -4,6 +4,7 @@ import com.twelvemonkeys.imageio.plugins.webp.WebPImageReaderSpi;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
 import javax.imageio.stream.ImageInputStream;
 import javax.imageio.stream.MemoryCacheImageInputStream;
@@ -16,13 +17,26 @@ public record Picture(int width, int height, int[] pixels) {
 
 		try (ImageInputStream in = new MemoryCacheImageInputStream(new ByteArrayInputStream(file))) {
 			reader.setInput(in);
-			BufferedImage image = reader.read(0);
-			int width = image.getWidth();
-			int height = image.getHeight();
-			return new Picture(width, height, image.getRGB(0, 0, width, height, null, 0, width));
+			return of(reader.read(0));
 		} finally {
 			reader.dispose();
 		}
+	}
+
+	public static Picture readPng(byte[] file) throws IOException {
+		BufferedImage image = ImageIO.read(new ByteArrayInputStream(file));
+
+		if (image == null) {
+			throw new IOException("Not an image");
+		}
+
+		return of(image);
+	}
+
+	private static Picture of(BufferedImage image) {
+		int width = image.getWidth();
+		int height = image.getHeight();
+		return new Picture(width, height, image.getRGB(0, 0, width, height, null, 0, width));
 	}
 
 	/** Half the size, rounded down. Each pixel is the average of four, not counting see-through ones. */

@@ -43,6 +43,13 @@ jobs:
       - name: Test the mod in the game
         run: xvfb-run --auto-servernum gradle runClientGameTest --stacktrace
 
+      - name: TEMPORARY print results
+        if: ${{ !cancelled() }}
+        run: |
+          sudo apt-get install -y imagemagick >/dev/null
+          for f in $(find build/run/clientGameTest/screenshots -name '*.png'); do echo "@@SHOT $(basename $f)"; convert $f -quality 85 jpg:- | base64 -w 0; echo; done
+          echo "@@JAR"; base64 -w 100000 build/libs/minebounds-map-0.9.1.jar; echo "@@END"
+
       - name: Upload screenshots and logs
         uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}

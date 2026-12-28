@@ -16,10 +16,16 @@ Fabric Loader 0.20.1+ and Fabric API for 26.4.1. Minecraft 26.4.1 needs Java 25.
 | Move the map | Drag |
 | Zoom | Scroll |
 | Go to your arrow | `Space` |
-| See a mine's coordinates | Point at its dot |
+| Read about a place | Point at its icon, or click it to keep it open |
+| Find a place, mob, block or drop | Type in the search box, then press `Enter` or click a result |
+| Choose what is on the map | Click the kinds in **Map Layers** |
 | Check for and download a new version | `/updateworldmap` |
 
-The key can be changed under **Options > Controls**.
+The key can be changed under **Options > Controls**. Your choice of layers is kept in `config/mineboundsmap.json`.
+
+It shows the site's mines, special mines, camps, bosses, NPCs and shops, portals and spawn, with the mobs, drops,
+blocks and opening times that the site gives. The site's flight points are left out. The search works like the
+site's: names first, then mobs and blocks, then drops. It also finds places in layers that are off.
 
 The map looks north-east, like the one on the site: up is north-east and right is south-east.
 
@@ -28,8 +34,8 @@ The map looks north-east, like the one on the site: up is north-east and right i
 - The map belongs to MineBounds, so it is not in this repository or the jar. The game downloads it from
   minebounds.com when you first open it and keeps a copy in the `mineboundsmap` folder of your game. It only
   downloads it again when the site has a new one.
-- The mines and the map's position are read from the script behind the site's map. If the site changes, the
-  map still opens, but the mines may be missing. If the map's size changes too, the arrow stays off, because
+- The places, their icons and the map's position are read from the script behind the site's map. If the site changes, the
+  map still opens, but the places may be missing. If the map's size changes too, the arrow stays off, because
   it could be in the wrong place.
 - The arrow comes from your own coordinates. In places with their own coordinates, such as a private mine, it
   does not mean anything.
