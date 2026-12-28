@@ -66,6 +66,8 @@ public final class WorldMapScreen extends Screen {
 	private double middleY;
 	private double zoom;
 
+	/** Whether there are places to search and choose from. */
+	private boolean panel;
 	private EditBox search;
 	private String typed = "";
 	private List<Search.Result> results = List.of();
@@ -114,7 +116,7 @@ public final class WorldMapScreen extends Screen {
 		search.setValue(typed);
 		// Set after the value, so that a new window size keeps the place in the list.
 		search.setResponder(this::search);
-		search.visible = false;
+		search.setVisible(false);
 		addRenderableWidget(search);
 	}
 
@@ -134,7 +136,8 @@ public final class WorldMapScreen extends Screen {
 	public void extractRenderState(GuiGraphicsExtractor graphics) {
 		arrow = null;
 		names = 0;
-		search.visible = WorldMap.state == WorldMap.State.READY && !WorldMap.places.isEmpty();
+		panel = WorldMap.state == WorldMap.State.READY && !WorldMap.places.isEmpty();
+		search.setVisible(panel);
 
 		if (WorldMap.state != WorldMap.State.READY) {
 			graphics.centeredText(font, Component.translatable(WorldMap.state == WorldMap.State.FAILED
@@ -164,7 +167,7 @@ public final class WorldMapScreen extends Screen {
 			graphics.text(font, help, width - 4 - font.width(help), height - 11, GRAY, true);
 		}
 
-		if (search.visible) {
+		if (panel) {
 			graphics.fill(MARGIN, PANEL_TOP, MARGIN + PANEL_WIDTH, panelBottom(), PANEL);
 
 			if (searching()) {
@@ -282,7 +285,7 @@ public final class WorldMapScreen extends Screen {
 	}
 
 	private boolean overPanel(double x, double y) {
-		return search.visible && x >= MARGIN && x < MARGIN + PANEL_WIDTH && y >= MARGIN && y < panelBottom();
+		return panel && x >= MARGIN && x < MARGIN + PANEL_WIDTH && y >= MARGIN && y < panelBottom();
 	}
 
 	private void drawLayers(GuiGraphicsExtractor graphics) {
