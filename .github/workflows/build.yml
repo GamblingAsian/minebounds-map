@@ -1,0 +1,24 @@
+name: look
+on: push
+jobs:
+  look:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with: {java-version: '25', distribution: 'microsoft'}
+      - uses: gradle/actions/setup-gradle@v6
+        with: {gradle-version: '9.9.4'}
+      - run: gradle compileJava -x test --stacktrace
+      - run: |
+          curl -sS -o /dev/null -w "map %{http_code} %{size_download}\n" https://minebounds.com/assets/worldmap.webp
+          curl -sS -o /dev/null -w "page %{http_code} %{size_download}\n" https://minebounds.com/worldmap
+          for j in $(find ~/.gradle .gradle -name '*.jar' -path '*minecraft*'); do unzip -l $j 2>/dev/null | grep -q 'client/gui/GuiGraphicsExtractor.class' && J=$j; done; echo "JAR $J"
+          p() { javap -protected -cp $J "$@"; }
+          p net.minecraft.client.gui.GuiGraphicsExtractor
+          p com.mojang.blaze3d.platform.NativeImage net.minecraft.client.renderer.texture.DynamicTexture net.minecraft.client.renderer.texture.AbstractTexture net.minecraft.client.renderer.texture.TextureManager
+          p net.minecraft.client.input.KeyEvent net.minecraft.client.input.MouseButtonEvent net.minecraft.client.KeyMapping net.minecraft.client.gui.components.events.ContainerEventHandler net.minecraft.client.gui.components.events.GuiEventListener
+          p net.minecraft.client.gui.screens.Screen
+          p com.mojang.blaze3d.systems.SamplerCache com.mojang.blaze3d.textures.FilterMode com.mojang.blaze3d.textures.AddressMode net.minecraft.client.renderer.texture.ReloadableTexture com.mojang.blaze3d.systems.RenderSystem | grep -iE 'class|sampler|filter|LINEAR|NEAREST|CLAMP'
+          p -constants net.minecraft.client.renderer.RenderPipelines | grep GUI
+          javap -p -c -cp $J net.minecraft.client.renderer.texture.DynamicTexture | grep -E 'Method|Field|^  [a-z]' | head -80

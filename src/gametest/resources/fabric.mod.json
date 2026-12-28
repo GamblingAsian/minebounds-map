@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "mineboundsmap-gametest",
+  "version": "1.0.0",
+  "name": "MineBounds Map game tests",
+  "environment": "client",
+  "entrypoints": {
+    "fabric-client-gametest": ["io.github.mineboundsmap.WorldMapGameTest"]
+  },
+  "depends": { "mineboundsmap": "*" }
+}
