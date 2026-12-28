@@ -96,10 +96,12 @@ public final class WorldMapScreen extends Screen {
 		pose.popMatrix();
 	}
 
-	/** A dot for every mine, and its name where there is room for it. */
+	private record Dot(Place place, int x, int y, ScreenRectangle box) { }
+
+	/** A dot for every mine, with its name, or just its letter, where there is room. */
 	private void drawPlaces(GuiGraphicsExtractor graphics) {
-		List<ScreenRectangle> taken = new ArrayList<>();
-		Place hovered = null;
+		List<Dot> dots = new ArrayList<>();
+		Dot hovered = null;
 
 		for (Place place : WorldMap.places) {
 			int x = (int) Math.round(windowX(WorldMap.view.x(place.x(), place.z())));
@@ -109,27 +111,45 @@ public final class WorldMapScreen extends Screen {
 				continue;
 			}
 
+			Dot dot = new Dot(place, x, y, new ScreenRectangle(x - 2, y - 2, 5, 5));
+			dots.add(dot);
 			graphics.fill(x - 2, y - 2, x + 3, y + 3, 0xFF000000);
 			graphics.fill(x - 1, y - 1, x + 2, y + 2, 0xFFFFD36B);
 
 			if (Math.abs(graphics.mouseX() - x) <= 4 && Math.abs(graphics.mouseY() - y) <= 4) {
-				hovered = place;
+				hovered = dot;
 			}
+		}
 
-			ScreenRectangle room = new ScreenRectangle(x + 4, y - 5, font.width(place.name()) + 3, 11);
+		List<ScreenRectangle> taken = new ArrayList<>(dots.stream().map(Dot::box).toList());
 
-			if (taken.stream().noneMatch(other -> other.intersection(room) != null)) {
-				taken.add(room);
-				names++;
-				graphics.fill(room.left(), room.top(), room.right(), room.bottom(), 0x90000000);
-				graphics.text(font, place.name(), x + 6, y - 3, WHITE, true);
+		for (Dot dot : dots) {
+			String name = dot.place().name();
+
+			if (!drawName(graphics, dot, name, taken) && name.contains(" · ")) {
+				drawName(graphics, dot, name.substring(0, name.indexOf(" · ")), taken);
 			}
 		}
 
 		if (hovered != null) {
-			graphics.setTooltipForNextFrame(Component.literal(hovered.name() + "  " + coordinates(hovered.x(), hovered.y(), hovered.z())),
+			Place place = hovered.place();
+			graphics.setTooltipForNextFrame(Component.literal(place.name() + "  " + coordinates(place.x(), place.y(), place.z())),
 					graphics.mouseX(), graphics.mouseY());
 		}
+	}
+
+	private boolean drawName(GuiGraphicsExtractor graphics, Dot dot, String name, List<ScreenRectangle> taken) {
+		ScreenRectangle room = new ScreenRectangle(dot.x() + 4, dot.y() - 5, font.width(name) + 3, 11);
+
+		if (taken.stream().anyMatch(other -> other.intersection(room) != null)) {
+			return false;
+		}
+
+		taken.add(room);
+		names++;
+		graphics.fill(room.left(), room.top(), room.right(), room.bottom(), 0x90000000);
+		graphics.text(font, name, room.left() + 2, room.top() + 2, WHITE, true);
+		return true;
 	}
 
 	/** Returns what to say about where the player is. */

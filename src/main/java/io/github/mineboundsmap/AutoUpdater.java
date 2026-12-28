@@ -122,10 +122,14 @@ final class AutoUpdater {
 				request("https://api.github.com/repos/" + repo + "/releases/latest"),
 				HttpResponse.BodyHandlers.ofString());
 
+		if (response.statusCode() == 404) {
+			// Also when the repository is private.
+			return "There is no released version to update to yet";
+		}
+
 		if (response.statusCode() != 200) {
-			// 404 also means the repository is private.
 			WorldMapClient.LOGGER.warn("Update check got HTTP {}", response.statusCode());
-			return "GitHub answered " + response.statusCode() + ". Is the repository public, with a release?";
+			return "GitHub answered " + response.statusCode() + " to the update check";
 		}
 
 		JsonObject release = JsonParser.parseString(response.body()).getAsJsonObject();

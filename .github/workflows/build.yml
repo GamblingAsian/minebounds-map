@@ -46,8 +46,6 @@ jobs:
       - name: TEMPORARY print results
         if: ${{ !cancelled() }}
         run: |
-          J=$(find .gradle -name 'minecraft-merged*.jar' | head -1)
-          javap -p -c -cp $J net.minecraft.client.renderer.texture.TextureProvider2d net.minecraft.client.renderer.texture.VanillaTextureProvider2d | grep -E 'submit|createCommandEncoder|createTexture|writeTo' || true
           sudo apt-get install -y imagemagick >/dev/null
           for f in $(find build/run/clientGameTest/screenshots -name '*.png'); do echo "@@SHOT $(basename $f)"; convert $f -quality 85 jpg:- | base64 -w 0; echo; done
           echo "@@JAR"; base64 -w 100000 build/libs/minebounds-map-0.9.0.jar; echo "@@END"

@@ -1,1 +1,50 @@
-# minebounds-map
+# MineBounds Map (Minecraft 26.4.1, Fabric)
+
+Opens the [MineBounds world map](https://minebounds.com/worldmap) in full screen while you play, with an arrow
+where you are that points the way you face.
+
+## Get the jar
+
+Download it from the [latest release](../../releases/latest) and put it in your `mods` folder with
+Fabric Loader 0.20.1+ and Fabric API for 26.4.1. Minecraft 26.4.1 needs Java 25.
+
+## Use
+
+| Action | How |
+| --- | --- |
+| Open or close the map | `U` |
+| Move the map | Drag |
+| Zoom | Scroll |
+| Go to your arrow | `Space` |
+| See a mine's coordinates | Point at its dot |
+| Check for and download a new version | `/updateworldmap` |
+
+The key can be changed under **Options > Controls**.
+
+The map looks north-east, like the one on the site: up is north-east and right is south-east.
+
+## How it works
+
+- The map belongs to MineBounds, so it is not in this repository or the jar. The game downloads it from
+  minebounds.com when you first open it and keeps a copy in the `mineboundsmap` folder of your game. It only
+  downloads it again when the site has a new one.
+- The mines and the map's position are read from the script behind the site's map. If the site changes, the
+  map still opens, but the mines may be missing. If the map's size changes too, the arrow stays off, because
+  it could be in the wrong place.
+- The arrow comes from your own coordinates. In places with their own coordinates, such as a private mine, it
+  does not mean anything.
+- It shows no other players and sends nothing to the Minecraft server.
+
+## Is it allowed?
+
+The [MineBounds rules](https://minebounds.com/rules) (read 2026-12-28) forbid minimaps that show other players.
+This map only shows you. The rules don't mention maps like this one as allowed either, and ask players to open a
+ticket when they aren't sure.
+
+## Auto update
+
+Every green build on the main branch publishes a release named after `version` in `gradle.properties`. The
+mod checks it at launch, downloads a newer jar and swaps it in when the game closes. The repository must be
+public.
+
+To send a change to players, raise `version`. To build on your own computer: `./gradlew build` with JDK 25.
