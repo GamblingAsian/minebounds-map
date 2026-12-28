@@ -15,10 +15,10 @@ jobs:
           curl -sS -o /dev/null -w "page %{http_code} %{size_download}\n" https://minebounds.com/worldmap
           for j in $(find ~/.gradle .gradle -name '*.jar' -path '*minecraft*'); do unzip -l $j 2>/dev/null | grep -q 'client/gui/GuiGraphicsExtractor.class' && J=$j; done; echo "JAR $J"
           p() { javap -protected -cp $J "$@"; }
-          p net.minecraft.client.gui.GuiGraphicsExtractor
-          p com.mojang.blaze3d.platform.NativeImage net.minecraft.client.renderer.texture.DynamicTexture net.minecraft.client.renderer.texture.AbstractTexture net.minecraft.client.renderer.texture.TextureManager
-          p net.minecraft.client.input.KeyEvent net.minecraft.client.input.MouseButtonEvent net.minecraft.client.KeyMapping net.minecraft.client.gui.components.events.ContainerEventHandler net.minecraft.client.gui.components.events.GuiEventListener
-          p net.minecraft.client.gui.screens.Screen
-          p com.mojang.blaze3d.systems.SamplerCache com.mojang.blaze3d.textures.FilterMode com.mojang.blaze3d.textures.AddressMode net.minecraft.client.renderer.texture.ReloadableTexture com.mojang.blaze3d.systems.RenderSystem | grep -iE 'class|sampler|filter|LINEAR|NEAREST|CLAMP'
-          p -constants net.minecraft.client.renderer.RenderPipelines | grep GUI
-          javap -p -c -cp $J net.minecraft.client.renderer.texture.DynamicTexture | grep -E 'Method|Field|^  [a-z]' | head -80
+          D=com.mojang.renderpearl.api
+          unzip -l $J | grep -E 'renderer/texture/|renderpearl/api/(textures|device|GpuFormat|commands)' | grep -v 'Atlas\|Sprite' | awk '{print $4}'
+          p com.mojang.blaze3d.systems.RenderSystem | grep -iE 'device|encoder|sampler|thread'
+          p $(unzip -l $J | grep -oE 'com/mojang/renderpearl/api/.*(GpuDevice|CommandEncoder|GpuTexture|GpuTextureView|FilterMode|AddressMode|TextureFormat|GpuFormat)\.class' | tr / . | sed 's/.class$//') || true
+          javap -p -c -cp $J com.mojang.blaze3d.platform.NativeImage | grep -A60 'void writeToGpuTexture' | grep -E 'Method|Field|const|load|void'
+          javap -p -c -cp $J net.minecraft.client.gui.GuiGraphicsExtractor | grep -A45 'void blit(com.mojang.renderpearl'
+          for c in $(unzip -l $J | grep -oE 'net/minecraft/client/.*(FaviconTexture|SkinTextureDownloader|MapTextureManager|CubeMapTexture|LightTexture|Lightmap)[A-Za-z$]*\.class' | tr / . | sed 's/.class$//'); do echo "## $c"; javap -p -c -cp $J "$c" | grep -E '^  [a-z]|invoke|getstatic|bipush|iconst' | head -70; done
