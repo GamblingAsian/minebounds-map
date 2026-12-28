@@ -1,5 +1,57 @@
 package io.github.mineboundsmap;
-public final class WorldMapClient implements net.fabricmc.api.ClientModInitializer {
-	public static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("mineboundsmap");
-	@Override public void onInitializeClient() { }
+
+import com.mojang.blaze3d.platform.InputConstants;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public final class WorldMapClient implements ClientModInitializer {
+	public static final Logger LOGGER = LoggerFactory.getLogger("mineboundsmap");
+
+	static KeyMapping open;
+
+	@Override
+	public void onInitializeClient() {
+		// Every launch, with no setting to turn it off. The result is shown once you join a world.
+		AutoUpdater.start();
+
+		KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("mineboundsmap", "main"));
+		open = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.mineboundsmap.open", InputConstants.KEY_U, category));
+
+		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			while (open.consumeClick()) {
+				if (client.player != null && client.gui.screen() == null) {
+					// Tells apart the open world and places like private mines, whose coordinates mean something else.
+					LOGGER.info("Map opened in {}", client.player.level().dimension());
+					client.gui.setScreen(new WorldMapScreen());
+				}
+			}
+
+			if (client.player != null && AutoUpdater.notice != null) {
+				say(AutoUpdater.notice, ChatFormatting.GREEN);
+				AutoUpdater.notice = null;
+			}
+		});
+
+		ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
+				dispatcher.register(ClientCommands.literal("updateworldmap").executes(context -> {
+					say("Checking GitHub for updates...", ChatFormatting.GRAY);
+					AutoUpdater.checkNow();
+					return 1;
+				})));
+	}
+
+	private static void say(String text, ChatFormatting color) {
+		Minecraft.getInstance().gui.hud.getChat()
+				.addClientSystemMessage(Component.literal("[MineBounds Map] " + text).withStyle(color));
+	}
 }

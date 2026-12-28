@@ -16,6 +16,12 @@ dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+	// Reads WebP, the format of the map on minebounds.com. Packed into the mod's jar.
+	['imageio:imageio-webp', 'imageio:imageio-core', 'imageio:imageio-metadata',
+			'common:common-lang', 'common:common-io', 'common:common-image'].each {
+		include(implementation("com.twelvemonkeys.${it}:${project.twelvemonkeys_version}"))
+	}
 }
 
 processResources {
@@ -41,7 +47,7 @@ java {
 	targetCompatibility = JavaVersion.VERSION_25
 }
 
-// Dependency-free checks of the island, chat and version logic. Runs as part of "build".
+// Dependency-free checks of the map's geometry, the site's data, the picture and version logic. Runs as part of "build".
 tasks.register('coreCheck', JavaExec) {
 	classpath = sourceSets.test.runtimeClasspath
 	mainClass = 'io.github.mineboundsmap.CoreCheck'
