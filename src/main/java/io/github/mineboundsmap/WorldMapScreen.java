@@ -510,7 +510,7 @@ public final class WorldMapScreen extends Screen {
 		var player = minecraft.player;
 		Travel.Plan plan = player == null || !WorldMap.placed ? null
 				: Travel.plan(WorldMap.stops, place, player.getX(), player.getY(), player.getZ(),
-						WorldMapClient.config.familiarPaths ? WorldMapClient.rank : 0);
+						WorldMapClient.rank, WorldMapClient.config.familiarPaths);
 
 		if (plan == null) {
 			return;
@@ -536,7 +536,8 @@ public final class WorldMapScreen extends Screen {
 
 		if (flight != null) {
 			lines.add(way("Flight: ", flight, fly));
-			lines.add(colored((flight.spawn() ? "  /spawn first, then Avery there" : "  From Avery at " + flight.from().name())
+			lines.add(colored((flight.spawn() ? "  /spawn first, then Avery to " : "  From Avery at " + flight.from().title() + " to ")
+					+ flight.to().title()
 					+ landing(flight), GRAY));
 		}
 
@@ -546,8 +547,8 @@ public final class WorldMapScreen extends Screen {
 				lines.add(colored("  -50%, below your rank " + WorldMapClient.rank, GREEN));
 			}
 
-			lines.add(colored((warp.spawn() ? "  /spawn first, then /warp" : "  /warp from here") + landing(warp), GRAY));
-		} else {
+			lines.add(colored((warp.spawn() ? "  /spawn first, then /warp (" : "  /warp (") + warp.to().title() + ")" + landing(warp), GRAY));
+		} else if (!plan.locked()) {
 			lines.add(colored("Warp: no waystone close by", GRAY));
 		}
 

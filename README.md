@@ -35,7 +35,7 @@ line from where you are. If going to `/spawn` first makes it cheaper, the map sa
 the mod can't see your store rank, Flight Ticket or the extra for warping often, and because warps to
 some mines end a bit away from their waystone. You can only warp to waystones that you have activated.
 
-Warps to mines below your rank are shown at half price, as the Familiar Paths milestone gives. If you don't have it
+Mines above your rank show no warp, because the server doesn't allow it. Warps to mines below your rank are shown at half price, as the Familiar Paths milestone gives. If you don't have it
 yet, set `familiarPaths` to `false` in `config/mineboundsmap.json`.
 
 ## How it works

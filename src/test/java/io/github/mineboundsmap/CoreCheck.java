@@ -91,33 +91,37 @@ public final class CoreCheck {
 				new Travel.Stop("flight:delve", "Delve Mines", -17.7, 105, -316.4),
 				new Travel.Stop("waystone:delve", "Delve Mines", -32, 86, -360),
 				new Travel.Stop("flight:elder_1", "Lakeside Grotto", 264.6, 129, 947.5));
-		Travel.Plan village = Travel.plan(stops, stop("Village Ruins", 737.5, 219.5, -334.4), 21.5, 121, 320.5, (char) 0);
+		Travel.Plan village = Travel.plan(stops, stop("Village Ruins", 737.5, 219.5, -334.4), 21.5, 121, 320.5, (char) 0, true);
 		about(village.flight(), 2473);
 		about(village.warp(), 4876);
 		check(!village.flight().spawn() && !village.warp().spawn() && village.warp().walk() == 0, "from Wardenfall " + village);
-		Travel.Plan delve = Travel.plan(stops, stop("Delve Mines", -32, 86, -360), 21.5, 121, 320.5, (char) 0);
+		Travel.Plan delve = Travel.plan(stops, stop("Delve Mines", -32, 86, -360), 21.5, 121, 320.5, (char) 0, true);
 		about(delve.flight(), 3062);
 		about(delve.warp(), 6834);
 		// 341.5 blocks at 7.5 gems each.
-		Travel.Plan elder = Travel.plan(stops, stop("Lakeside Grotto", 290.5, 130, 937.5), 0, 48, 740, (char) 0);
+		Travel.Plan elder = Travel.plan(stops, stop("Lakeside Grotto", 290.5, 130, 937.5), 0, 48, 740, (char) 0, true);
 		about(elder.flight(), 2561);
 		check(elder.warp() == null, "no waystone close to an Elder Mine");
 		check(!elder.flight().spawn() && elder.flight().from().id().equals("flight:g+shimmer"), "from the closest stop " + elder);
 		// Avery only flies to Wardenfall from the Delve, and warping from there is dearer than from Wardenfall.
-		Travel.Plan back = Travel.plan(stops, stop("Village Ruins", 737.5, 219.5, -334.4), -900, 105, -316, (char) 0);
+		Travel.Plan back = Travel.plan(stops, stop("Village Ruins", 737.5, 219.5, -334.4), -900, 105, -316, (char) 0, true);
 		check(back.flight().spawn() && back.warp().spawn(), "/spawn first " + back);
 		about(back.flight(), 2473);
 		about(back.warp(), 4876);
-		about(Travel.plan(stops, stop("Village Ruins", 737.5, 219.5, -334.4), 717, 219, -434, (char) 0).warp(), 510);
-		check(Travel.plan(stops, stop("Village Ruins", 737.5, 219.5, -334.4), 737, 219, -300, (char) 0).close(), "close enough to walk");
-		check(Travel.plan(stops, stop("Shop", 76.3, 117, 252.4), -900, 105, -316, (char) 0).home() == 88, "a shop in Wardenfall");
-		check(Travel.plan(List.of(), stop("Shop", 1, 2, 3), 500, 0, 0, (char) 0) == null, "no stops");
+		about(Travel.plan(stops, stop("Village Ruins", 737.5, 219.5, -334.4), 717, 219, -434, (char) 0, true).warp(), 510);
+		check(Travel.plan(stops, stop("Village Ruins", 737.5, 219.5, -334.4), 737, 219, -300, (char) 0, true).close(), "close enough to walk");
+		check(Travel.plan(stops, stop("Shop", 76.3, 117, 252.4), -900, 105, -316, (char) 0, true).home() == 88, "a shop in Wardenfall");
+		check(Travel.plan(List.of(), stop("Shop", 1, 2, 3), 500, 0, 0, (char) 0, true) == null, "no stops");
 		// The server's /warp menu showed 1,427 gems for 570 blocks with half off.
-		Travel.Plan below = Travel.plan(stops, stop("Village Ruins", 737.5, 219.5, -334.4), 737.5, 219.5, 235.6, 'W');
+		Travel.Plan below = Travel.plan(stops, stop("Village Ruins", 737.5, 219.5, -334.4), 737.5, 219.5, 235.6, 'W', true);
 		about(below.warp(), 1425);
-		check(below.warp().half() && !Travel.plan(stops, stop("Village Ruins", 737.5, 219.5, -334.4), 737.5, 219.5, 235.6, 'V').warp().half(),
+		check(below.warp().half() && !Travel.plan(stops, stop("Village Ruins", 737.5, 219.5, -334.4), 737.5, 219.5, 235.6, 'V', true).warp().half(),
 				"half only below the own rank");
-		check(!Travel.plan(stops, stop("Delve Mines", -32, 86, -360), 21.5, 121, 320.5, 'Z').warp().half(), "not for the Delve");
+		check(!Travel.plan(stops, stop("Delve Mines", -32, 86, -360), 21.5, 121, 320.5, 'Z', true).warp().half(), "not for the Delve");
+		check(village.warp().to().title().equals("V \u00b7 Village Ruins") && delve.warp().to().title().equals("Delve Mines"), "names of warps");
+		Travel.Plan above = Travel.plan(stops, stop("Village Ruins", 737.5, 219.5, -334.4), 21.5, 121, 320.5, 'U', true);
+		check(above.warp() == null && above.locked() && above.flight() != null, "no warp above the own rank " + above);
+		check(Travel.plan(stops, stop("Delve Mines", -32, 86, -360), 21.5, 121, 320.5, 'A', true).warp() != null, "the Delve has no letter");
 		check(Travel.rank("1\uF0020\uF002-\uF002E") == 'E' && Travel.rank("1\uF015\uEFCC\uE0048\uF002-\uF002A\uF06E2.01K") == 'A'
 				&& Travel.rank("Wither") == 0, "the rank in the boss bar");
 	}
