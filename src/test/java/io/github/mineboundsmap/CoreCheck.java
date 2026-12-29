@@ -134,7 +134,7 @@ public final class CoreCheck {
 		Rock rock = new Rock(false, 100.5, 70, -20.5);
 		check(rock.same(new Rock(false, 101, 70.5, -20)) && !rock.same(new Rock(true, 100.5, 70, -20.5))
 				&& !rock.same(new Rock(false, 104.5, 70, -20.5)), "the same rock");
-		check(rock.place().layer() == Layer.SHARD_ROCKS && rock.place().name().equals("Shard Rock"), "a rock's marker");
+		check(rock.equals(Rock.of(rock.place(false))) && rock.place(true).layer() == Layer.SHARD_ROCKS && rock.place(true).name().equals("Shard Rock"), "a rock's marker");
 	}
 
 	private static Place stop(String name, double x, double y, double z) {

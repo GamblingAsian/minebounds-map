@@ -45,6 +45,10 @@ public final class WorldMapClient implements ClientModInitializer {
 				}
 			}
 
+			if (client.gui.screen() instanceof WorldMapScreen) {
+				SharedRocks.tick();
+			}
+
 			if (client.player != null && AutoUpdater.notice != null) {
 				say(AutoUpdater.notice, ChatFormatting.GREEN);
 				AutoUpdater.notice = null;

@@ -129,6 +129,8 @@ public final class WorldMapScreen extends Screen {
 		addRenderableWidget(search);
 	}
 
+	private List<Place> shown;
+
 	private void search(String text) {
 		typed = text;
 		// Layers that are off stay off. If that leaves nothing, the list says so.
@@ -160,6 +162,15 @@ public final class WorldMapScreen extends Screen {
 		if (zoom == 0) {
 			middleX = WorldMap.view.width() / 2.0;
 			middleY = WorldMap.view.height() / 2.0;
+		}
+
+		// The rocks can change while the map is open.
+		if (shown != WorldMap.places) {
+			shown = WorldMap.places;
+			int first = firstResult;
+			search(typed);
+			firstResult = Math.min(first, Math.max(0, results.size() - 1));
+			selected = shown.stream().filter(place -> place.equals(selected)).findFirst().orElse(null);
 		}
 
 		// Also after the window changed size.
@@ -510,7 +521,7 @@ public final class WorldMapScreen extends Screen {
 		// Only after a click, because it is long.
 		if (place == selected) {
 			if (isRock(place)) {
-				lines.add(colored("Press Delete to remove this marker", GRAY));
+				lines.add(colored("Press Delete to remove it for everyone", GRAY));
 			}
 
 			addTravel(lines, place);
@@ -808,6 +819,16 @@ public final class WorldMapScreen extends Screen {
 
 	@Override
 	public boolean keyPressed(KeyEvent event) {
+		// Also right after choosing a rock in the search, unless the key has something to delete in there.
+		boolean typing = search.isFocused() && (search.getCursorPosition() < search.getValue().length() || !search.getHighlighted().isEmpty());
+
+		if (event.key() == InputConstants.KEY_DELETE && selected != null && isRock(selected) && !typing) {
+			Rocks.remove(selected);
+			selected = null;
+			search(typed);
+			return true;
+		}
+
 		if (search.isFocused()) {
 			// The keys below are letters in here.
 			if (event.key() == InputConstants.KEY_ESCAPE) {
@@ -826,13 +847,6 @@ public final class WorldMapScreen extends Screen {
 
 		if (WorldMapClient.open.matches(event)) {
 			onClose();
-			return true;
-		}
-
-		if (event.key() == InputConstants.KEY_DELETE && selected != null && isRock(selected)) {
-			Rocks.remove(selected);
-			selected = null;
-			search(typed);
 			return true;
 		}
 

@@ -21,6 +21,9 @@ final class MapConfig {
 	/** Whether warps to mines below the player's rank cost half. A milestone bonus called Familiar Paths. */
 	boolean familiarPaths = true;
 
+	/** Whether rocks are shared with the others who use this mod. */
+	boolean shareRocks = true;
+
 	static MapConfig load() {
 		try {
 			if (Files.exists(FILE)) {
