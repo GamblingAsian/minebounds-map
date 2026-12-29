@@ -42,6 +42,7 @@ public final class WorldMapGameTest implements FabricClientGameTest {
 			outside();
 			search();
 			layers();
+			rocks();
 			live();
 		}
 	}
@@ -163,6 +164,60 @@ public final class WorldMapGameTest implements FabricClientGameTest {
 		key(InputConstants.KEY_ESCAPE);
 	}
 
+	/** Rocks as the server builds them, at made-up spots. */
+	private void rocks() {
+		stand(SPAWN, 0);
+		rock("shards_cluster/main", 21.5, 121, 323.5);
+		rock("shards_cluster/shard1", 21.5, 121, 323.5);
+		rock("gem_cluster/base", 24.5, 121, 320.5);
+		context.waitTicks(10);
+		check("a rock is not saved before it is hit", Rocks.places().isEmpty());
+		hit();
+		check("hitting a rock saves it once: " + Rocks.places(), Rocks.count(false) == 1 && Rocks.count(true) == 0);
+		hit();
+		check("the same rock is not saved again", Rocks.places().size() == 1);
+		// East, behind a wall and then without it.
+		run("tp @a 21.5 121 320.5 -90 0");
+		run("fill 22 121 319 22 123 321 stone");
+		context.waitTicks(10);
+		hit();
+		check("not through a wall", Rocks.count(true) == 0);
+		run("fill 22 121 319 22 123 321 air");
+		context.waitTicks(5);
+		hit();
+		check("the Gem Rock is saved too", Rocks.count(true) == 1);
+		context.takeScreenshot("rock-saved");
+
+		key(InputConstants.KEY_U);
+		type("rock");
+		check("the search finds both: " + screen().results().size(), screen().results().stream()
+				.filter(result -> result.place().type().equals("Found by you")).count() == 2);
+		key(InputConstants.KEY_ESCAPE);
+		type("shard rock");
+		key(InputConstants.KEY_RETURN);
+		context.getInput().setCursorPos(2, 2);
+		context.waitTicks(40);
+		context.takeScreenshot("rock-marker");
+		key(InputConstants.KEY_ESCAPE);
+		context.takeScreenshot("rock-layers");
+		key(InputConstants.KEY_DELETE);
+		check("Delete removes the marker", Rocks.count(false) == 0 && screen().drawn(Layer.SHARD_ROCKS).isEmpty()
+				&& screen().drawn(Layer.GEM_ROCKS).size() == 1);
+		key(InputConstants.KEY_ESCAPE);
+		context.runOnClient(client -> Rocks.remove(Rocks.places().getFirst()));
+		check("no rocks are left", WorldMap.places.stream().noneMatch(place -> place.type().equals("Found by you")));
+	}
+
+	private void rock(String model, double x, double y, double z) {
+		run("summon item_display " + x + " " + y + " " + z
+				+ " {item:{id:\"minecraft:bone\",components:{\"minecraft:item_model\":\"modelengine:" + model + "\"}}}");
+	}
+
+	private void hit() {
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		context.waitTicks(10);
+	}
+
 	private void type(String text) {
 		click(60, 12);
 		context.getInput().typeChars(text);
@@ -212,7 +267,8 @@ public final class WorldMapGameTest implements FabricClientGameTest {
 				WorldMap.places.stream().allMatch(place -> WorldMap.icons.containsKey(place.icon())));
 
 		for (Layer layer : Layer.values()) {
-			check("the real map has " + layer.label, WorldMap.places.stream().anyMatch(place -> place.layer() == layer));
+			// Rocks are not from the site.
+			check("the real map has " + layer.label, layer == Layer.SHARD_ROCKS || layer == Layer.GEM_ROCKS || WorldMap.places.stream().anyMatch(place -> place.layer() == layer));
 		}
 
 		check("the real map has an arrow", screen().arrow != null);

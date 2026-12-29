@@ -297,6 +297,12 @@ public final class WorldMapScreen extends Screen {
 	}
 
 	private void drawIcon(GuiGraphicsExtractor graphics, String name, int x, int y, int size, boolean faded) {
+		// The site has no icons for these, so they are drawn here: blue and purple crystals.
+		if (name.equals(Layer.SHARD_ROCKS.icon) || name.equals(Layer.GEM_ROCKS.icon)) {
+			drawCrystal(graphics, x, y, size, name.equals(Layer.GEM_ROCKS.icon) ? 0xB04CF0 : 0x3C9CFF, faded ? 0x40000000 : 0xFF000000);
+			return;
+		}
+
 		WorldMap.Icon icon = WorldMap.icons.get(name);
 
 		if (icon == null) {
@@ -309,6 +315,22 @@ public final class WorldMapScreen extends Screen {
 		graphics.blit(WorldMap.iconTexture, RenderSystem.getSamplerCache().getSampler(AddressMode.CLAMP_TO_EDGE,
 				AddressMode.CLAMP_TO_EDGE, FilterMode.LINEAR, FilterMode.NEAREST, false),
 				x, y, x + size, y + size, icon.left(), icon.right(), top, top + icon.bottom());
+	}
+
+	/** A diamond shape with a dark edge, lighter on its left side. */
+	private static void drawCrystal(GuiGraphicsExtractor graphics, int x, int y, int size, int color, int alpha) {
+		int light = alpha | (color >> 1 & 0x7F7F7F) + 0x7F7F7F;
+
+		for (int row = 0; row < size; row++) {
+			int half = Math.max(1, (int) Math.round((Math.min(row, size - 1 - row) + 1) * 0.8));
+			int middle = x + size / 2;
+			graphics.fill(middle - half, y + row, middle + half, y + row + 1, alpha);
+
+			if (half > 1 && row > 0 && row < size - 1) {
+				graphics.fill(middle - half + 1, y + row, middle, y + row + 1, light);
+				graphics.fill(middle, y + row, middle + half - 1, y + row + 1, alpha | color);
+			}
+		}
 	}
 
 	private int panelBottom() {
@@ -487,6 +509,10 @@ public final class WorldMapScreen extends Screen {
 
 		// Only after a click, because it is long.
 		if (place == selected) {
+			if (isRock(place)) {
+				lines.add(colored("Press Delete to remove this marker", GRAY));
+			}
+
 			addTravel(lines, place);
 		}
 
@@ -509,6 +535,10 @@ public final class WorldMapScreen extends Screen {
 		}
 
 		return lines.stream().flatMap(line -> font.split(line, DETAILS_WIDTH).stream()).toList();
+	}
+
+	private static boolean isRock(Place place) {
+		return place.layer() == Layer.SHARD_ROCKS || place.layer() == Layer.GEM_ROCKS;
 	}
 
 	/** What a flight and a warp cost from where the player is, and which is cheaper. */
@@ -796,6 +826,13 @@ public final class WorldMapScreen extends Screen {
 
 		if (WorldMapClient.open.matches(event)) {
 			onClose();
+			return true;
+		}
+
+		if (event.key() == InputConstants.KEY_DELETE && selected != null && isRock(selected)) {
+			Rocks.remove(selected);
+			selected = null;
+			search(typed);
 			return true;
 		}
 

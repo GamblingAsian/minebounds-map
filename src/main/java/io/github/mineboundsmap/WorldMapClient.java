@@ -1,6 +1,7 @@
 package io.github.mineboundsmap;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import io.github.mineboundsmap.core.Rock;
 import io.github.mineboundsmap.core.Travel;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
@@ -8,6 +9,7 @@ import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -47,6 +49,18 @@ public final class WorldMapClient implements ClientModInitializer {
 				say(AutoUpdater.notice, ChatFormatting.GREEN);
 				AutoUpdater.notice = null;
 			}
+		});
+
+		ClientPreAttackCallback.EVENT.register((client, player, clicks) -> {
+			Rock rock = Rocks.hit(client);
+
+			if (rock != null) {
+				say(rock.name() + " saved on your map. You have found " + Rocks.count(rock.gem()) + " so far.",
+						rock.gem() ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.AQUA);
+			}
+
+			// The hit goes on as usual.
+			return false;
 		});
 
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> rank = 0);

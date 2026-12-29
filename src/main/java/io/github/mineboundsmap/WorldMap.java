@@ -19,6 +19,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
 
 /** The map that is on the graphics card, or how far it is. Only used on the render thread. */
@@ -41,6 +42,8 @@ final class WorldMap {
 	static State state = State.NONE;
 	static MapView view = MapView.DEFAULT;
 	static List<Place> places = List.of();
+	/** The places that the site gives, without the rocks that the player found. */
+	private static List<Place> sitePlaces = List.of();
 	static List<Travel.Stop> stops = List.of();
 	static List<String> rarities = List.of();
 	static GpuTextureView texture;
@@ -172,9 +175,8 @@ final class WorldMap {
 				view = new MapView(0, 0, width, height);
 			}
 
-			// From the top of the picture to the bottom, so that icons further down are in front.
-			places = script == null || !placed ? List.of() : script.places().stream()
-					.sorted(Comparator.comparingDouble(place -> view.y(place.x(), place.y(), place.z()))).toList();
+			sitePlaces = script == null || !placed ? List.of() : script.places();
+			refresh();
 			stops = script == null ? List.of() : script.stops();
 			rarities = script == null ? List.of() : script.rarities();
 			icons = images.where();
@@ -188,6 +190,13 @@ final class WorldMap {
 		} finally {
 			images.close();
 		}
+	}
+
+	/** Puts the places together again after a rock was added or removed. */
+	static void refresh() {
+		// From the top of the picture to the bottom, so that icons further down are in front.
+		places = Stream.concat(sitePlaces.stream(), placed ? Rocks.places().stream() : Stream.empty())
+				.sorted(Comparator.comparingDouble(place -> view.y(place.x(), place.y(), place.z()))).toList();
 	}
 
 	static GpuTextureView upload(String name, List<NativeImage> levels) {

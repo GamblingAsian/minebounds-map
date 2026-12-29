@@ -6,6 +6,7 @@ import io.github.mineboundsmap.core.MapView;
 import io.github.mineboundsmap.core.Painter;
 import io.github.mineboundsmap.core.Picture;
 import io.github.mineboundsmap.core.Place;
+import io.github.mineboundsmap.core.Rock;
 import io.github.mineboundsmap.core.Search;
 import io.github.mineboundsmap.core.SiteScript;
 import io.github.mineboundsmap.core.Travel;
@@ -22,6 +23,7 @@ public final class CoreCheck {
 		script();
 		land();
 		travel();
+		rocks();
 		picture("/lossy.webp");
 		picture("/lossless.webp");
 		check(Versions.isNewer("1.10.0", "1.9.2") && !Versions.isNewer("1.0.0", "1.0.0"), "versions");
@@ -124,6 +126,15 @@ public final class CoreCheck {
 		check(Travel.plan(stops, stop("Delve Mines", -32, 86, -360), 21.5, 121, 320.5, 'A', true).warp() != null, "the Delve has no letter");
 		check(Travel.rank("1\uF0020\uF002-\uF002E") == 'E' && Travel.rank("1\uF015\uEFCC\uE0048\uF002-\uF002A\uF06E2.01K") == 'A'
 				&& Travel.rank("Wither") == 0, "the rank in the boss bar");
+	}
+
+	private static void rocks() {
+		check(!Rock.gem("modelengine:shards_cluster/shard3") && Rock.gem("modelengine:gem_cluster/base")
+				&& Rock.gem("modelengine:bear/head") == null && Rock.gem("minecraft:bone") == null, "models of rocks");
+		Rock rock = new Rock(false, 100.5, 70, -20.5);
+		check(rock.same(new Rock(false, 101, 70.5, -20)) && !rock.same(new Rock(true, 100.5, 70, -20.5))
+				&& !rock.same(new Rock(false, 104.5, 70, -20.5)), "the same rock");
+		check(rock.place().layer() == Layer.SHARD_ROCKS && rock.place().name().equals("Shard Rock"), "a rock's marker");
 	}
 
 	private static Place stop(String name, double x, double y, double z) {

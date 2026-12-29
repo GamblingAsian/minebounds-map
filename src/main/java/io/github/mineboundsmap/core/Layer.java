@@ -9,7 +9,10 @@ public enum Layer {
 	BOSS("boss", "Bosses", "boss", 13, true),
 	NPC("npc", "NPCs & Shops", "npc-buy", 9, false),
 	PORTAL("portal", "Portals", "portal", 11, true),
-	SPAWN("spawn", "Spawn", "spawn", 11, true);
+	SPAWN("spawn", "Spawn", "spawn", 11, true),
+	/** Not from the site: rocks that the player found. */
+	SHARD_ROCKS("shard-rocks", "Shard Rocks", "shard-rock", 11, false),
+	GEM_ROCKS("gem-rocks", "Gem Rocks", "gem-rock", 11, false);
 
 	/** The site's name for it. */
 	public final String id;
