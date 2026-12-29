@@ -1,6 +1,6 @@
 name = "minebounds-rocks"
 main = "index.js"
-compatibility_date = "2026-10-01"
+compatibility_date = "2026-01-01"
 
 [[d1_databases]]
 binding = "DB"
