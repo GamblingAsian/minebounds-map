@@ -40,6 +40,8 @@ public final class WorldMapGameTest implements FabricClientGameTest {
 			world = singleplayer;
 			run("gamemode creative @a");
 			freeKey();
+			// The made-up rocks in here must not reach the real list.
+			SharedRocks.server = "";
 			SiteScript script = new SiteScript(MapView.DEFAULT, List.of(SPAWN, ISLAND, CAMP), Map.of(), List.of("Common", "Rare"), null, List.of());
 			var images = WorldMap.images(standIn(), script);
 			context.runOnClient(client -> WorldMap.show(images, script));
