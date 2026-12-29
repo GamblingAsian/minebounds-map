@@ -26,7 +26,7 @@ The key can be changed under **Options > Controls**. Your choice of layers is ke
 
 It shows the site's mines, special mines, camps, bosses, NPCs and shops, portals and spawn, with the mobs, drops,
 blocks and opening times that the site gives. The site's flight points are left out. The search works like the
-site's: names first, then mobs and blocks, then drops. It also finds places in layers that are off.
+site's: names first, then mobs and blocks, then drops. Layers that are off are left out.
 
 The map looks north-east, like the one on the site: up is north-east and right is south-east.
 
