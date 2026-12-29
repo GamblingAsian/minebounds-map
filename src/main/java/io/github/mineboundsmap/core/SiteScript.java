@@ -18,10 +18,10 @@ import java.util.regex.Pattern;
 /**
  * Reads the picture's position, the places and their icons (PNG files) from the script behind
  * https://minebounds.com/worldmap. rarities are the names that a drop's rarity counts through. ground is null if the
- * script no longer says how to read the land.
+ * script no longer says how to read the land. stops are where flights and warps go.
  */
 public record SiteScript(MapView view, List<Place> places, Map<String, byte[]> icons, List<String> rarities,
-		Ground.Info ground) {
+		Ground.Info ground, List<Travel.Stop> stops) {
 	private static final Pattern SCRIPT = Pattern.compile("/_nuxt/[\\w-]+\\.js");
 	/** Where the script puts its data together: C={view:xe,ground:ke,icons:Se,...}. The short names change. */
 	private static final Pattern DATA = Pattern.compile("=\\{(view:[\\w$]+,[\\w$:,]*markers:[\\w$:,]+)}");
@@ -51,10 +51,17 @@ public record SiteScript(MapView view, List<Place> places, Map<String, byte[]> i
 		List<String> rarities = strings(value(before, names.get("rarities")).getAsJsonArray());
 		List<String> items = strings(value(before, names.get("items")).getAsJsonArray());
 		List<Place> places = new ArrayList<>();
+		List<Travel.Stop> stops = new ArrayList<>();
 		Map<String, byte[]> icons = new HashMap<>();
 
 		for (JsonElement marker : value(before, names.get("markers")).getAsJsonArray()) {
-			Place place = place(marker.getAsJsonObject(), items);
+			JsonObject object = marker.getAsJsonObject();
+			Place place = place(object, items);
+
+			if (Travel.Stop.is(object.get("id").getAsString())) {
+				stops.add(new Travel.Stop(object.get("id").getAsString(), object.get("name").getAsString(),
+						object.get("x").getAsDouble(), object.get("y").getAsDouble(), object.get("z").getAsDouble()));
+			}
 
 			if (place != null) {
 				places.add(place);
@@ -68,7 +75,7 @@ public record SiteScript(MapView view, List<Place> places, Map<String, byte[]> i
 		});
 		return new SiteScript(new MapView(view.get("left").getAsInt(), view.get("top").getAsInt(),
 				view.get("width").getAsInt(), view.get("height").getAsInt()), List.copyOf(places), icons, rarities,
-				ground(script, before, names.get("ground")));
+				ground(script, before, names.get("ground")), List.copyOf(stops));
 	}
 
 	private static Ground.Info ground(String script, String before, String name) {

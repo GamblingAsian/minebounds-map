@@ -11,6 +11,7 @@ import io.github.mineboundsmap.core.Painter;
 import io.github.mineboundsmap.core.Picture;
 import io.github.mineboundsmap.core.Place;
 import io.github.mineboundsmap.core.SiteScript;
+import io.github.mineboundsmap.core.Travel;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -40,6 +41,7 @@ final class WorldMap {
 	static State state = State.NONE;
 	static MapView view = MapView.DEFAULT;
 	static List<Place> places = List.of();
+	static List<Travel.Stop> stops = List.of();
 	static List<String> rarities = List.of();
 	static GpuTextureView texture;
 	/** Draws the map sharper than the picture. Null until the land is there, or if the site no longer has it. */
@@ -173,6 +175,7 @@ final class WorldMap {
 			// From the top of the picture to the bottom, so that icons further down are in front.
 			places = script == null || !placed ? List.of() : script.places().stream()
 					.sorted(Comparator.comparingDouble(place -> view.y(place.x(), place.y(), place.z()))).toList();
+			stops = script == null ? List.of() : script.stops();
 			rarities = script == null ? List.of() : script.rarities();
 			icons = images.where();
 			texture = upload("MineBounds world map", images.map());

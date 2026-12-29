@@ -33,7 +33,7 @@ public final class WorldMapGameTest implements FabricClientGameTest {
 			world = singleplayer;
 			run("gamemode creative @a");
 			freeKey();
-			SiteScript script = new SiteScript(MapView.DEFAULT, List.of(SPAWN, ISLAND, CAMP), Map.of(), List.of("Common", "Rare"), null);
+			SiteScript script = new SiteScript(MapView.DEFAULT, List.of(SPAWN, ISLAND, CAMP), Map.of(), List.of("Common", "Rare"), null, List.of());
 			var images = WorldMap.images(standIn(), script);
 			context.runOnClient(client -> WorldMap.show(images, script));
 			check("the map is on the graphics card", WorldMap.state == WorldMap.State.READY);
@@ -226,6 +226,16 @@ public final class WorldMapGameTest implements FabricClientGameTest {
 		key(InputConstants.KEY_RETURN);
 		check("Enter goes to the first result", screen().selected() == screen().results().getFirst().place());
 		sharp("live-found");
+		check("the real map has flight stops and waystones", WorldMap.stops.size() > 60);
+		key(InputConstants.KEY_ESCAPE);
+		// As the server sends it at prestige 10, rank W.
+		run("bossbar add test:hud \"\"");
+		run("bossbar set test:hud players @a");
+		run("bossbar set test:hud name \"1\uF0020\uF002-\uF002W\"");
+		check("the rank is read from the boss bar: " + WorldMapClient.rank, WorldMapClient.rank == 'W');
+		type("village ruins");
+		key(InputConstants.KEY_RETURN);
+		sharp("live-travel");
 		key(InputConstants.KEY_ESCAPE);
 		context.getInput().scroll(-9);
 		sharp("live-far");

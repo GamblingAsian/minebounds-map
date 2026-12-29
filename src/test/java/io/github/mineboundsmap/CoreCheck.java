@@ -1,12 +1,14 @@
 package io.github.mineboundsmap;
 
 import io.github.mineboundsmap.core.Ground;
+import io.github.mineboundsmap.core.Layer;
 import io.github.mineboundsmap.core.MapView;
 import io.github.mineboundsmap.core.Painter;
 import io.github.mineboundsmap.core.Picture;
 import io.github.mineboundsmap.core.Place;
 import io.github.mineboundsmap.core.Search;
 import io.github.mineboundsmap.core.SiteScript;
+import io.github.mineboundsmap.core.Travel;
 import io.github.mineboundsmap.core.Versions;
 import java.io.IOException;
 import java.util.List;
@@ -19,6 +21,7 @@ public final class CoreCheck {
 		view();
 		script();
 		land();
+		travel();
 		picture("/lossy.webp");
 		picture("/lossless.webp");
 		check(Versions.isNewer("1.10.0", "1.9.2") && !Versions.isNewer("1.0.0", "1.0.0"), "versions");
@@ -53,11 +56,12 @@ public final class CoreCheck {
 				+ "\"schedule\":{\"start\":600000,\"open\":30,\"closed\":270}},"
 				+ "{\"id\":\"y\",\"icon\":\"camp-hostile\",\"layer\":\"hostile\",\"type\":\"Hostile Camp\",\"sub\":\"Attacks\",\"name\":\"Old Camp\",\"x\":1,\"y\":2,\"z\":3,"
 				+ "\"mobs\":[[\"Archer\",2,27],[\"Bee\",1]],\"drops\":[[1,1],[0,0]]},"
-				+ "{\"id\":\"f\",\"icon\":\"flight\",\"layer\":\"flight\",\"type\":\"Flight Point\",\"name\":\"Camp\",\"x\":1,\"y\":2,\"z\":3},"
+				+ "{\"id\":\"flight:q\",\"icon\":\"flight\",\"layer\":\"flight\",\"type\":\"Flight Point\",\"name\":\"Camp\",\"x\":1,\"y\":2,\"z\":3},"
 				+ "{\"id\":\"z\",\"icon\":\"a\",\"layer\":\"mines\",\"type\":\"Mine A\",\"name\":\"Campsite\",\"x\":1.5,\"y\":2,\"z\":-3,\"blocks\":[\"Stone\",\"Coal\"]}"
 				+ "]`),Te=[{name:\"more\"}],Re=[\"Arrow\",\"Trader's Charm\"],C={view:xe,icons:$e,rarities:ze,markers:_e,regions:Te,items:Re},De=1;");
 		check(read.view().equals(new MapView(-5, -6, 70, 80)), "view " + read.view());
 		check(read.places().size() == 3 && read.places().get(2).z() == -3 && read.places().get(2).blocks().size() == 2, "places " + read.places());
+		check(read.stops().equals(List.of(new Travel.Stop("flight:q", "Camp", 1, 2, 3))), "stops " + read.stops());
 		check(read.icons().get("a").length == 3 && read.rarities().equals(List.of("Common", "Rare")), "icons and rarities");
 		Place camp = read.places().get(1);
 		check(camp.mobs().get(0).title().equals("Archer, Lv 27") && camp.mobs().get(1).title().equals("Bee")
@@ -77,6 +81,55 @@ public final class CoreCheck {
 	}
 
 	/** Red on the left, blue on the right, see-through at the bottom left. */
+	/** Prices from https://minebounds.com/wiki/travel, with the site's coordinates. */
+	private static void travel() {
+		List<Travel.Stop> stops = List.of(new Travel.Stop("warp:spawn", "Wardenfall", 21.5, 121, 320.5),
+				new Travel.Stop("flight:spawn_special", "Wardenfall", 4.3, 117, 295.5),
+				new Travel.Stop("flight:v", "V \u00b7 Village Ruins", 766.5, 226.8, -325.1),
+				new Travel.Stop("waystone:v", "Village Ruins", 737.5, 219.5, -334.4),
+				new Travel.Stop("flight:g+shimmer", "G \u00b7 Gemstone Grotto / Shimmer", -1.9, 48, 749.8),
+				new Travel.Stop("flight:delve", "Delve Mines", -17.7, 105, -316.4),
+				new Travel.Stop("waystone:delve", "Delve Mines", -32, 86, -360),
+				new Travel.Stop("flight:elder_1", "Lakeside Grotto", 264.6, 129, 947.5));
+		Travel.Plan village = Travel.plan(stops, stop("Village Ruins", 737.5, 219.5, -334.4), 21.5, 121, 320.5, (char) 0);
+		about(village.flight(), 2473);
+		about(village.warp(), 4876);
+		check(!village.flight().spawn() && !village.warp().spawn() && village.warp().walk() == 0, "from Wardenfall " + village);
+		Travel.Plan delve = Travel.plan(stops, stop("Delve Mines", -32, 86, -360), 21.5, 121, 320.5, (char) 0);
+		about(delve.flight(), 3062);
+		about(delve.warp(), 6834);
+		// 341.5 blocks at 7.5 gems each.
+		Travel.Plan elder = Travel.plan(stops, stop("Lakeside Grotto", 290.5, 130, 937.5), 0, 48, 740, (char) 0);
+		about(elder.flight(), 2561);
+		check(elder.warp() == null, "no waystone close to an Elder Mine");
+		check(!elder.flight().spawn() && elder.flight().from().id().equals("flight:g+shimmer"), "from the closest stop " + elder);
+		// Avery only flies to Wardenfall from the Delve, and warping from there is dearer than from Wardenfall.
+		Travel.Plan back = Travel.plan(stops, stop("Village Ruins", 737.5, 219.5, -334.4), -900, 105, -316, (char) 0);
+		check(back.flight().spawn() && back.warp().spawn(), "/spawn first " + back);
+		about(back.flight(), 2473);
+		about(back.warp(), 4876);
+		about(Travel.plan(stops, stop("Village Ruins", 737.5, 219.5, -334.4), 717, 219, -434, (char) 0).warp(), 510);
+		check(Travel.plan(stops, stop("Village Ruins", 737.5, 219.5, -334.4), 737, 219, -300, (char) 0).close(), "close enough to walk");
+		check(Travel.plan(stops, stop("Shop", 76.3, 117, 252.4), -900, 105, -316, (char) 0).home() == 88, "a shop in Wardenfall");
+		check(Travel.plan(List.of(), stop("Shop", 1, 2, 3), 500, 0, 0, (char) 0) == null, "no stops");
+		// The server's /warp menu showed 1,427 gems for 570 blocks with half off.
+		Travel.Plan below = Travel.plan(stops, stop("Village Ruins", 737.5, 219.5, -334.4), 737.5, 219.5, 235.6, 'W');
+		about(below.warp(), 1425);
+		check(below.warp().half() && !Travel.plan(stops, stop("Village Ruins", 737.5, 219.5, -334.4), 737.5, 219.5, 235.6, 'V').warp().half(),
+				"half only below the own rank");
+		check(!Travel.plan(stops, stop("Delve Mines", -32, 86, -360), 21.5, 121, 320.5, 'Z').warp().half(), "not for the Delve");
+		check(Travel.rank("1\uF0020\uF002-\uF002E") == 'E' && Travel.rank("1\uF015\uEFCC\uE0048\uF002-\uF002A\uF06E2.01K") == 'A'
+				&& Travel.rank("Wither") == 0, "the rank in the boss bar");
+	}
+
+	private static Place stop(String name, double x, double y, double z) {
+		return new Place(Layer.MINES, "", name, "", null, x, y, z, List.of(), List.of(), List.of(), null);
+	}
+
+	private static void about(Travel.Way way, int gems) {
+		check(Math.abs(way.gems() - gems) <= 2, gems + " gems, not " + way);
+	}
+
 	/** A sea of 16x16 columns with one tower on it. */
 	private static void land() throws IOException {
 		int size = 16;
