@@ -32,11 +32,11 @@ final class Rocks {
 
 	private Rocks() { }
 
-	/** Called every tick. Returns a rock that was hit for the first time, or null. */
-	static Rock tick(Minecraft client) {
+	/** Called for every hit, and every tick while the button is held. Returns a rock that was hit for the first time, or null. */
+	static Rock hit(Minecraft client) {
 		var player = client.player;
 
-		if (player == null || client.gui.screen() != null || !client.options.keyAttack.isDown() && !player.swinging) {
+		if (player == null || client.gui.screen() != null) {
 			return null;
 		}
 
