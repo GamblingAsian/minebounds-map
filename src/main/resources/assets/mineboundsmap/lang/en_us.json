@@ -13,5 +13,6 @@
   "screen.mineboundsmap.show_all": "Show All",
   "screen.mineboundsmap.hide_all": "Hide All",
   "screen.mineboundsmap.found": "%s on the map",
+  "screen.mineboundsmap.only_hidden": "Only in layers that are off.",
   "screen.mineboundsmap.none": "Nothing on the map matches that."
 }

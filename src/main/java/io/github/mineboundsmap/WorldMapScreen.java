@@ -78,6 +78,8 @@ public final class WorldMapScreen extends Screen {
 	private String typed = "";
 	private List<Search.Result> results = List.of();
 	private Set<Place> found = Set.of();
+	/** Whether the search only matches places in layers that are off. */
+	private boolean onlyHidden;
 	private int firstResult;
 	private int firstLine;
 	/** The place that was clicked, on the map or in the results. */
@@ -129,7 +131,10 @@ public final class WorldMapScreen extends Screen {
 
 	private void search(String text) {
 		typed = text;
-		results = Search.find(WorldMap.places, text);
+		// Layers that are off stay off. If that leaves nothing, the list says so.
+		var all = Search.find(WorldMap.places, text);
+		results = all.stream().filter(result -> !WorldMapClient.config.hidden.contains(result.place().layer().id)).toList();
+		onlyHidden = results.isEmpty() && !all.isEmpty();
 		found = Collections.newSetFromMap(new IdentityHashMap<>());
 		results.forEach(result -> found.add(result.place()));
 		firstResult = 0;
@@ -228,7 +233,7 @@ public final class WorldMapScreen extends Screen {
 	}
 
 	private boolean shown(Place place) {
-		return !WorldMapClient.config.hidden.contains(place.layer().id) || place == selected || searching() && found.contains(place);
+		return !WorldMapClient.config.hidden.contains(place.layer().id) || place == selected;
 	}
 
 	/** Every icon that is on, and the names of mines and the like where there is room. */
@@ -360,7 +365,8 @@ public final class WorldMapScreen extends Screen {
 	}
 
 	private void drawResults(GuiGraphicsExtractor graphics) {
-		graphics.text(font, results.isEmpty() ? Component.translatable("screen.mineboundsmap.none")
+		graphics.text(font, results.isEmpty()
+				? Component.translatable(onlyHidden ? "screen.mineboundsmap.only_hidden" : "screen.mineboundsmap.none")
 				: Component.translatable("screen.mineboundsmap.found", results.size()), MARGIN + 5, PANEL_TOP + 4, GRAY, true);
 		int visible = visibleResults();
 		firstResult = Math.clamp(firstResult, 0, Math.max(0, results.size() - visible));

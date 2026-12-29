@@ -147,9 +147,13 @@ public final class WorldMapGameTest implements FabricClientGameTest {
 		check("a click turns camps off", screen().drawn(Layer.HOSTILE).isEmpty() && screen().drawn(Layer.MINES).size() == 1);
 		check("which is saved", MapConfig.load().hidden.equals(Set.of("hostile")));
 		type("arcan");
-		check("the search still finds them", screen().drawn(Layer.HOSTILE).size() == 1);
+		check("the search leaves them out", screen().results().isEmpty() && screen().drawn(Layer.HOSTILE).isEmpty());
+		context.takeScreenshot("search-layer-off");
 		key(InputConstants.KEY_ESCAPE);
 		click(4 + 168 - 15, 25 + 7);
+		type("arcan");
+		check("the search finds them again", screen().results().size() == 1);
+		key(InputConstants.KEY_ESCAPE);
 		check("Show All", screen().drawn(Layer.HOSTILE).size() == 1);
 		click(4 + 168 - 15, 25 + 7);
 		check("Hide All", screen().drawn(Layer.HOSTILE).isEmpty() && screen().drawn(Layer.SPAWN).isEmpty());
