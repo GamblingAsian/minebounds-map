@@ -42,6 +42,11 @@ public final class Travel {
 			return id.startsWith(FLIGHT) || id.startsWith(WAYSTONE) || id.equals(SPAWN);
 		}
 
+		/** The name to look for in the server's lists. The site gives flight stops their letter, but not waystones. */
+		public String title() {
+			return id.startsWith(WAYSTONE) && letter() ? Travel.letter(this) + " \u00b7 " + name : name;
+		}
+
 		/** Mines A to Z have the cheapest rates. A stop with two names counts by its letter. */
 		private boolean letter() {
 			String key = id.substring(id.indexOf(':') + 1);
@@ -58,9 +63,10 @@ public final class Travel {
 
 	/**
 	 * away is how far the place is in blocks. close is true when it is not worth paying to get there. home is how far the
-	 * place is from Wardenfall if /spawn is all it takes, or -1. flight and warp can be null.
+	 * place is from Wardenfall if /spawn is all it takes, or -1. flight and warp can be null. locked tells that the warp
+	 * is missing because the mine is above the player's rank.
 	 */
-	public record Plan(int away, boolean close, int home, Way flight, Way warp) { }
+	public record Plan(int away, boolean close, int home, Way flight, Way warp, boolean locked) { }
 
 	private Travel() { }
 
@@ -70,8 +76,11 @@ public final class Travel {
 		return badge.find() ? badge.group(1).charAt(0) : 0;
 	}
 
-	/** Null if the site gives no stops. Warps to mines before the letter halfBelow cost half; 0 for none. */
-	public static Plan plan(List<Stop> stops, Place place, double x, double y, double z, char halfBelow) {
+	/**
+	 * Null if the site gives no stops. rank is the player's, or 0 if it is not known. half tells that warps to mines
+	 * below it cost half. The server does not warp to mines above it.
+	 */
+	public static Plan plan(List<Stop> stops, Place place, double x, double y, double z, char rank, boolean half) {
 		Stop spawn = stops.stream().filter(stop -> stop.id().equals(SPAWN)).findFirst().orElse(null);
 		Stop spawnFlight = stops.stream().filter(stop -> stop.id().equals(SPAWN_FLIGHT)).findFirst().orElse(null);
 
@@ -82,7 +91,7 @@ public final class Travel {
 		int away = (int) Math.round(Math.sqrt(Math.pow(place.x() - x, 2) + Math.pow(place.y() - y, 2) + Math.pow(place.z() - z, 2)));
 
 		if (away <= NEAR) {
-			return new Plan(away, true, -1, null, null);
+			return new Plan(away, true, -1, null, null, false);
 		}
 
 		Stop landing = closest(stops, FLIGHT, place);
@@ -90,14 +99,15 @@ public final class Travel {
 		double home = spawn.distance(place.x(), place.y(), place.z());
 
 		if (landing == spawnFlight || home <= TOWN && Math.min(walk(landing, place), walk(waystone, place)) > NEAR) {
-			return new Plan(away, false, (int) Math.round(home), null, null);
+			return new Plan(away, false, (int) Math.round(home), null, null, false);
 		}
 
 		if (walk(waystone, place) > FAR && walk(landing, place) < walk(waystone, place)) {
 			waystone = null;
 		}
 
-		return new Plan(away, false, -1, flight(stops, landing, spawnFlight, place, x, y, z), warp(waystone, spawn, place, x, y, z, halfBelow));
+		boolean locked = waystone != null && rank != 0 && waystone.letter() && letter(waystone) > rank;
+		return new Plan(away, false, -1, flight(stops, landing, spawnFlight, place, x, y, z), locked ? null : warp(waystone, spawn, place, x, y, z, half ? rank : 0), locked);
 	}
 
 	private static Way flight(List<Stop> stops, Stop to, Stop spawn, Place place, double x, double y, double z) {
@@ -131,8 +141,12 @@ public final class Travel {
 		int least = to.letter() ? 100 : 250;
 		int fromHere = gems(to.distance(x, y, z), rate, least);
 		int fromSpawn = gems(spawn.distance(to), rate, least);
-		boolean half = to.letter() && Character.toUpperCase(to.id().charAt(WAYSTONE.length())) < halfBelow;
+		boolean half = to.letter() && letter(to) < halfBelow;
 		return new Way(Math.min(fromHere, fromSpawn) / (half ? 2 : 1), to, walk(to, place), null, fromSpawn < fromHere, half);
+	}
+
+	private static char letter(Stop waystone) {
+		return Character.toUpperCase(waystone.id().charAt(WAYSTONE.length()));
 	}
 
 	private static int gems(double distance, double rate, int least) {

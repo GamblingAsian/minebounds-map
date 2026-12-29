@@ -236,6 +236,10 @@ public final class WorldMapGameTest implements FabricClientGameTest {
 		type("village ruins");
 		key(InputConstants.KEY_RETURN);
 		sharp("live-travel");
+		run("bossbar set test:hud name \"1\uF0020\uF002-\uF002E\"");
+		check("a lower rank is read too", WorldMapClient.rank == 'E');
+		context.waitTicks(3);
+		context.takeScreenshot("live-locked");
 		key(InputConstants.KEY_ESCAPE);
 		context.getInput().scroll(-9);
 		sharp("live-far");
