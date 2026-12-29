@@ -819,6 +819,16 @@ public final class WorldMapScreen extends Screen {
 
 	@Override
 	public boolean keyPressed(KeyEvent event) {
+		// Also right after choosing a rock in the search, unless the key has something to delete in there.
+		boolean typing = search.isFocused() && (search.getCursorPosition() < search.getValue().length() || !search.getHighlighted().isEmpty());
+
+		if (event.key() == InputConstants.KEY_DELETE && selected != null && isRock(selected) && !typing) {
+			Rocks.remove(selected);
+			selected = null;
+			search(typed);
+			return true;
+		}
+
 		if (search.isFocused()) {
 			// The keys below are letters in here.
 			if (event.key() == InputConstants.KEY_ESCAPE) {
@@ -837,13 +847,6 @@ public final class WorldMapScreen extends Screen {
 
 		if (WorldMapClient.open.matches(event)) {
 			onClose();
-			return true;
-		}
-
-		if (event.key() == InputConstants.KEY_DELETE && selected != null && isRock(selected)) {
-			Rocks.remove(selected);
-			selected = null;
-			search(typed);
 			return true;
 		}
 
