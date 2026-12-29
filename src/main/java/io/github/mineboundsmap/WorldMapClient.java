@@ -1,6 +1,7 @@
 package io.github.mineboundsmap;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import io.github.mineboundsmap.core.Rock;
 import io.github.mineboundsmap.core.Travel;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
@@ -41,6 +42,13 @@ public final class WorldMapClient implements ClientModInitializer {
 					LOGGER.info("Map opened in {}", client.player.level().dimension());
 					client.gui.setScreen(new WorldMapScreen());
 				}
+			}
+
+			Rock rock = Rocks.tick(client);
+
+			if (rock != null) {
+				say(rock.name() + " saved on your map. You have found " + Rocks.count(rock.gem()) + " so far.",
+						rock.gem() ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.AQUA);
 			}
 
 			if (client.player != null && AutoUpdater.notice != null) {

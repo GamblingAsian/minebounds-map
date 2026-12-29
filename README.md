@@ -19,6 +19,8 @@ Fabric Loader 0.20.1+ and Fabric API for 26.4.1. Minecraft 26.4.1 needs Java 25.
 | Read about a place | Point at its icon, or click it to see everything |
 | Find a place, mob, block or drop | Type in the search box, then press `Enter` or click a result |
 | See what a flight or warp there costs | Click a place |
+| Save a Shard Rock or Gem Rock | Hit it with your pickaxe |
+| Remove a rock's marker | Click it, then press `Delete` |
 | Choose what is on the map | Click the kinds in **Map Layers** |
 | Check for and download a new version | `/updateworldmap` |
 
@@ -37,6 +39,11 @@ some mines end a bit away from their waystone. You can only warp to waystones th
 
 Mines above your rank show no warp, because the server doesn't allow it. Warps to mines below your rank are shown at half price, as the Familiar Paths milestone gives. If you don't have it
 yet, set `familiarPaths` to `false` in `config/mineboundsmap.json`.
+
+## Shard Rocks and Gem Rocks
+
+The first time you hit one, the map saves a marker there: blue for Shard Rocks, purple for Gem Rocks. It only shows
+rocks that you hit yourself, not ones you haven't found. They are kept in `config/mineboundsmap-rocks.json`.
 
 ## How it works
 
