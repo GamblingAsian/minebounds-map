@@ -31,6 +31,23 @@ jobs:
         with:
           gradle-version: '9.9.4'
 
+      - name: TEMPORARY try the online list
+        run: |
+          cat > "$RUNNER_TEMP/T.java" <<'X'
+          import java.net.*; import java.net.http.*;
+          void main() throws Exception {
+            var c = HttpClient.newHttpClient();
+            String b = "{\"rocks\":[{\"gem\":false,\"x\":99999.5,\"y\":1.0,\"z\":99999.5}]}";
+            for (String m : new String[] {"GET", "POST", "GET", "DELETE", "GET"}) {
+              var r = c.send(HttpRequest.newBuilder(URI.create("https://minebounds-rocks.ryho7062.workers.dev/rocks")).header("User-Agent", "MineBoundsMap")
+                .method(m, m.equals("GET") ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(b)).build(), HttpResponse.BodyHandlers.ofString());
+              String body = r.body();
+              System.out.println("@LIST " + m + " " + r.statusCode() + " has test rock: " + body.contains("99999.5") + " length " + body.length() + (r.statusCode() == 200 ? "" : " " + body.substring(0, Math.min(300, body.length()))));
+            }
+          }
+          X
+          java "$RUNNER_TEMP/T.java"
+
       - name: Build and test
         run: gradle build --stacktrace
 

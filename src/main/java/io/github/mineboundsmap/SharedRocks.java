@@ -20,7 +20,7 @@ import net.minecraft.client.Minecraft;
  */
 final class SharedRocks {
 	/** Where the list is. Empty turns sharing off. */
-	static String server = "";
+	static String server = "https://minebounds-rocks.ryho7062.workers.dev";
 	/** What the list held last time. */
 	static List<Rock> all = List.of();
 
