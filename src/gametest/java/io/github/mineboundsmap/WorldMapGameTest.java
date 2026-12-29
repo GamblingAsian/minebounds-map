@@ -1,12 +1,19 @@
 package io.github.mineboundsmap;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.sun.net.httpserver.HttpServer;
 import io.github.mineboundsmap.core.Layer;
 import io.github.mineboundsmap.core.MapView;
 import io.github.mineboundsmap.core.Picture;
 import io.github.mineboundsmap.core.Place;
 import io.github.mineboundsmap.core.SiteScript;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -43,6 +50,7 @@ public final class WorldMapGameTest implements FabricClientGameTest {
 			search();
 			layers();
 			rocks();
+			sharedRocks();
 			live();
 		}
 	}
@@ -206,6 +214,66 @@ public final class WorldMapGameTest implements FabricClientGameTest {
 		key(InputConstants.KEY_ESCAPE);
 		context.runOnClient(client -> Rocks.remove(Rocks.places().getFirst()));
 		check("no rocks are left", WorldMap.places.stream().noneMatch(place -> place.type().equals("Found by you")));
+	}
+
+	/** A stand-in for the online list, which holds a rock that someone else found. */
+	private void sharedRocks() {
+		List<String> asked = Collections.synchronizedList(new ArrayList<>());
+		String theirs = "{\"gem\":true,\"x\":-60.5,\"y\":80.0,\"z\":250.5}";
+		String mine = "{\"gem\":false,\"x\":21.5,\"y\":121.0,\"z\":323.5}";
+		HttpServer list;
+
+		try {
+			list = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
+
+		list.createContext("/rocks", exchange -> {
+			String method = exchange.getRequestMethod();
+			asked.add(method + " " + new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+			boolean has = asked.stream().anyMatch(line -> line.startsWith("POST")) && !method.equals("DELETE");
+			byte[] answer = ("{\"rocks\":[" + theirs + (has ? "," + mine : "") + "]}").getBytes(StandardCharsets.UTF_8);
+			exchange.sendResponseHeaders(200, answer.length);
+			exchange.getResponseBody().write(answer);
+			exchange.close();
+		});
+		list.start();
+
+		try {
+			context.runOnClient(client -> SharedRocks.server = "http://localhost:" + list.getAddress().getPort());
+			stand(SPAWN, 0);
+			key(InputConstants.KEY_U);
+			context.waitTicks(20);
+			check("opening the map gets the list: " + asked, asked.equals(List.of("GET ")));
+			type("gem rock");
+			key(InputConstants.KEY_RETURN);
+			context.waitTicks(40);
+			check("someone else's rock is there", screen().results().size() == 1
+					&& screen().results().getFirst().place().type().equals("Found by another player"));
+			context.takeScreenshot("rock-shared");
+			key(InputConstants.KEY_ESCAPE);
+			key(InputConstants.KEY_ESCAPE);
+			hit();
+			context.waitTicks(20);
+			check("a new rock is sent: " + asked, asked.size() == 2 && asked.getLast().equals("POST {\"rocks\":[" + mine + "]}"));
+			check("and shown once, as yours", Rocks.places().size() == 2 && Rocks.count(false) == 1);
+			key(InputConstants.KEY_U);
+			type("shard rock");
+			key(InputConstants.KEY_RETURN);
+			key(InputConstants.KEY_DELETE);
+			context.waitTicks(20);
+			check("Delete removes it for everyone: " + asked, asked.contains("DELETE {\"rocks\":[" + mine + "]}") && Rocks.places().size() == 1);
+			key(InputConstants.KEY_ESCAPE);
+			key(InputConstants.KEY_ESCAPE);
+		} finally {
+			list.stop(0);
+			context.runOnClient(client -> {
+				SharedRocks.server = "";
+				SharedRocks.all = List.of();
+				WorldMap.refresh();
+			});
+		}
 	}
 
 	private void rock(String model, double x, double y, double z) {

@@ -42,8 +42,13 @@ yet, set `familiarPaths` to `false` in `config/mineboundsmap.json`.
 
 ## Shard Rocks and Gem Rocks
 
-The first time you hit one, the map saves a marker there: blue for Shard Rocks, purple for Gem Rocks. It only shows
-rocks that you hit yourself, not ones you haven't found. They are kept in `config/mineboundsmap-rocks.json`.
+The first time you hit one, the map saves a marker there: blue for Shard Rocks, purple for Gem Rocks. It also shows
+the ones that others with this mod have hit, but none that nobody found. Yours are kept in `config/mineboundsmap-rocks.json`.
+
+To share them, the mod sends the kind of each rock you hit and its coordinates to an online list, and gets the
+whole list when you open the map. It never sends your name. `Delete` removes a rock for everyone. To keep yours to
+yourself and see no one else's, set `shareRocks` to `false` in `config/mineboundsmap.json`. The list is a small
+Cloudflare Worker, in the [rock-list](rock-list) folder.
 
 ## How it works
 

@@ -11,6 +11,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.component.DataComponents;
@@ -21,7 +22,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * The Shard Rocks and Gem Rocks that the player has hit, kept in config/mineboundsmap-rocks.json. A rock that was only
- * seen is not saved, so the map never shows one that the player did not find.
+ * seen is not saved, so the map never shows one that nobody found.
  */
 final class Rocks {
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -68,6 +69,7 @@ final class Rocks {
 					FOUND.add(rock);
 					save();
 					WorldMap.refresh();
+					SharedRocks.sync();
 					return rock;
 				}
 			}
@@ -77,19 +79,28 @@ final class Rocks {
 	}
 
 	static List<Place> places() {
-		return FOUND.stream().map(Rock::place).toList();
+		return Stream.concat(FOUND.stream().map(rock -> rock.place(true)), SharedRocks.all.stream()
+				.filter(rock -> FOUND.stream().noneMatch(rock::same)).map(rock -> rock.place(false))).toList();
+	}
+
+	static List<Rock> found() {
+		return List.copyOf(FOUND);
 	}
 
 	static long count(boolean gem) {
 		return FOUND.stream().filter(rock -> rock.gem() == gem).count();
 	}
 
-	/** Forgets the rock that this marker stands for. */
+	/** Forgets the rock that this marker stands for, here and in the shared list. */
 	static void remove(Place place) {
-		if (FOUND.removeIf(rock -> rock.place().equals(place))) {
+		Rock removed = Rock.of(place);
+
+		if (FOUND.removeIf(removed::same)) {
 			save();
-			WorldMap.refresh();
 		}
+
+		SharedRocks.remove(removed);
+		WorldMap.refresh();
 	}
 
 	private static List<Rock> load() {
