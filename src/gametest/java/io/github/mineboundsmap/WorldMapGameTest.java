@@ -42,8 +42,8 @@ public final class WorldMapGameTest implements FabricClientGameTest {
 			outside();
 			search();
 			layers();
-			live();
 			rocks();
+			live();
 		}
 	}
 
@@ -188,10 +188,6 @@ public final class WorldMapGameTest implements FabricClientGameTest {
 		check("the Gem Rock is saved too", Rocks.count(true) == 1);
 		context.takeScreenshot("rock-saved");
 
-		if (WorldMap.state != WorldMap.State.READY) {
-			return;
-		}
-
 		key(InputConstants.KEY_U);
 		type("rock");
 		check("the search finds both: " + screen().results().size(), screen().results().stream()
@@ -208,6 +204,8 @@ public final class WorldMapGameTest implements FabricClientGameTest {
 		check("Delete removes the marker", Rocks.count(false) == 0 && screen().drawn(Layer.SHARD_ROCKS).isEmpty()
 				&& screen().drawn(Layer.GEM_ROCKS).size() == 1);
 		key(InputConstants.KEY_ESCAPE);
+		context.runOnClient(client -> Rocks.remove(Rocks.places().getFirst()));
+		check("no rocks are left", WorldMap.places.stream().noneMatch(place -> place.type().equals("Found by you")));
 	}
 
 	private void rock(String model, double x, double y, double z) {
@@ -269,7 +267,8 @@ public final class WorldMapGameTest implements FabricClientGameTest {
 				WorldMap.places.stream().allMatch(place -> WorldMap.icons.containsKey(place.icon())));
 
 		for (Layer layer : Layer.values()) {
-			check("the real map has " + layer.label, WorldMap.places.stream().anyMatch(place -> place.layer() == layer));
+			// Rocks are not from the site.
+			check("the real map has " + layer.label, layer == Layer.SHARD_ROCKS || layer == Layer.GEM_ROCKS || WorldMap.places.stream().anyMatch(place -> place.layer() == layer));
 		}
 
 		check("the real map has an arrow", screen().arrow != null);
