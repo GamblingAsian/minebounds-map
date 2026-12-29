@@ -18,6 +18,8 @@ final class MapConfig {
 	TreeSet<String> hidden = new TreeSet<>();
 	/** Whether the list of layers is folded up. */
 	boolean folded;
+	/** Whether warps to mines below the player's rank cost half. A milestone bonus called Familiar Paths. */
+	boolean familiarPaths = true;
 
 	static MapConfig load() {
 		try {

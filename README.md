@@ -18,6 +18,7 @@ Fabric Loader 0.20.1+ and Fabric API for 26.4.1. Minecraft 26.4.1 needs Java 25.
 | Go to your arrow | `Space` |
 | Read about a place | Point at its icon, or click it to see everything |
 | Find a place, mob, block or drop | Type in the search box, then press `Enter` or click a result |
+| See what a flight or warp there costs | Click a place |
 | Choose what is on the map | Click the kinds in **Map Layers** |
 | Check for and download a new version | `/updateworldmap` |
 
@@ -28,6 +29,14 @@ blocks and opening times that the site gives. The site's flight points are left 
 site's: names first, then mobs and blocks, then drops. It also finds places in layers that are off.
 
 The map looks north-east, like the one on the site: up is north-east and right is south-east.
+
+Prices follow the [wiki's travel page](https://minebounds.com/wiki/travel): gems for each block of the straight
+line from where you are. If going to `/spawn` first makes it cheaper, the map says so. They are "about", because
+the mod can't see your store rank, Flight Ticket or the extra for warping often, and because warps to
+some mines end a bit away from their waystone. You can only warp to waystones that you have activated.
+
+Warps to mines below your rank are shown at half price, as the Familiar Paths milestone gives. If you don't have it
+yet, set `familiarPaths` to `false` in `config/mineboundsmap.json`.
 
 ## How it works
 

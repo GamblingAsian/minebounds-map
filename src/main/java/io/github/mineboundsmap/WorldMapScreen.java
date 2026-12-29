@@ -8,11 +8,13 @@ import io.github.mineboundsmap.core.Layer;
 import io.github.mineboundsmap.core.MapView;
 import io.github.mineboundsmap.core.Place;
 import io.github.mineboundsmap.core.Search;
+import io.github.mineboundsmap.core.Travel;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Collectors;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -42,6 +44,7 @@ public final class WorldMapScreen extends Screen {
 	private static final int PANEL = 0xEC101820;
 	private static final int CYAN = 0xFF44C0CC;
 	private static final int YELLOW = 0xFFFFD36B;
+	private static final int GREEN = 0xFF6CE89B;
 	/** From common to extremely rare, in the site's colors. */
 	private static final int[] RARITIES = {0xC8D0DC, 0x6CE89B, 0x4CB5F2, 0xE08BEA, 0xFF8FB0};
 
@@ -476,6 +479,11 @@ public final class WorldMapScreen extends Screen {
 			lines.add(colored(open ? "Open now, closes in " + time : "Closed, opens in " + time, open ? 0xFF6CE89B : 0xFFFF8578));
 		}
 
+		// Only after a click, because it is long.
+		if (place == selected) {
+			addTravel(lines, place);
+		}
+
 		place.mobs().forEach(mob -> lines.add(colored(mob.count() + "x " + mob.title(), 0xFFFFB0A8)));
 
 		if (!place.blocks().isEmpty()) {
@@ -495,6 +503,75 @@ public final class WorldMapScreen extends Screen {
 		}
 
 		return lines.stream().flatMap(line -> font.split(line, DETAILS_WIDTH).stream()).toList();
+	}
+
+	/** What a flight and a warp cost from where the player is, and which is cheaper. */
+	private void addTravel(List<Component> lines, Place place) {
+		var player = minecraft.player;
+		Travel.Plan plan = player == null || !WorldMap.placed ? null
+				: Travel.plan(WorldMap.stops, place, player.getX(), player.getY(), player.getZ(),
+						WorldMapClient.config.familiarPaths ? WorldMapClient.rank : 0);
+
+		if (plan == null) {
+			return;
+		}
+
+		if (plan.close()) {
+			lines.add(colored("You are " + plan.away() + " blocks away", GREEN));
+			return;
+		}
+
+		if (plan.home() >= 0) {
+			lines.add(colored("Get there: ", GRAY).append(colored("/spawn, free", GREEN))
+					.append(colored(", then walk " + plan.home() + " blocks", GRAY)));
+			return;
+		}
+
+		Travel.Way flight = plan.flight();
+		Travel.Way warp = plan.warp();
+		boolean both = flight != null && warp != null;
+		// Prices are not exact, so a small difference says nothing.
+		boolean same = both && Math.abs(flight.gems() - warp.gems()) * 20 <= Math.max(flight.gems(), warp.gems());
+		boolean fly = both && !same && flight.gems() < warp.gems();
+
+		if (flight != null) {
+			lines.add(way("Flight: ", flight, fly));
+			lines.add(colored((flight.spawn() ? "  /spawn first, then Avery there" : "  From Avery at " + flight.from().name())
+					+ landing(flight), GRAY));
+		}
+
+		if (warp != null) {
+			lines.add(way("Warp: ", warp, both && !same && !fly));
+			if (warp.half()) {
+				lines.add(colored("  -50%, below your rank " + WorldMapClient.rank, GREEN));
+			}
+
+			lines.add(colored((warp.spawn() ? "  /spawn first, then /warp" : "  /warp from here") + landing(warp), GRAY));
+		} else {
+			lines.add(colored("Warp: no waystone close by", GRAY));
+		}
+
+		if (same) {
+			lines.add(colored("About the same, but a warp is instant", GREEN));
+		} else if (both) {
+			lines.add(colored((fly ? "The flight" : "The warp") + " saves about "
+					+ number(Math.abs(warp.gems() - flight.gems())) + " gems", GREEN));
+		}
+
+		lines.add(colored("Store rank and repeat warps not counted", GRAY));
+	}
+
+	private static Component way(String name, Travel.Way way, boolean cheaper) {
+		return colored(name, WHITE).append(colored("about " + number(way.gems()) + " gems", cheaper ? GREEN : YELLOW))
+				.append(colored(cheaper ? " (cheaper)" : "", GREEN));
+	}
+
+	private static String landing(Travel.Way way) {
+		return way.walk() < 10 ? "" : ", lands " + way.walk() + " blocks away";
+	}
+
+	private static String number(int number) {
+		return String.format(Locale.ROOT, "%,d", number);
 	}
 
 	private static MutableComponent colored(String text, int color) {
