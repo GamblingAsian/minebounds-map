@@ -159,6 +159,11 @@ final class SharpMap {
 		}
 	}
 
+	/** The block at this spot of the picture, or null. */
+	double[] spot(double pictureX, double pictureY) {
+		return painter.spot(pictureX, pictureY);
+	}
+
 	/** Null until the first drawing is done. */
 	GpuTextureView texture() {
 		return texture;

@@ -7,6 +7,7 @@ import io.github.mineboundsmap.core.MapView;
 import io.github.mineboundsmap.core.Picture;
 import io.github.mineboundsmap.core.Place;
 import io.github.mineboundsmap.core.SiteScript;
+import io.github.mineboundsmap.core.Waypoint;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.InetSocketAddress;
@@ -51,6 +52,7 @@ public final class WorldMapGameTest implements FabricClientGameTest {
 			outside();
 			search();
 			layers();
+			waypoint();
 			rocks();
 			sharedRocks();
 			live();
@@ -314,6 +316,57 @@ public final class WorldMapGameTest implements FabricClientGameTest {
 		context.waitTicks(3);
 	}
 
+	private void waypoint() {
+		stand(SPAWN, 0);
+		key(InputConstants.KEY_U);
+		rightClick(width() / 2.0 + 60, height() / 2.0 + 30);
+		Waypoint set = WorldMapClient.waypoint;
+		check("a right click sets a waypoint: " + set, set != null && set.name().equals("Waypoint"));
+		double[] at = waypointAt();
+		near("where the click was", at[0], width() / 2.0 + 60);
+		near("where the click was", at[1], height() / 2.0 + 30);
+		context.takeScreenshot("waypoint-map");
+		rightClick(at[0], at[1]);
+		check("a right click on it removes it", WorldMapClient.waypoint == null);
+		zoomOut();
+		stand(ISLAND, 0);
+		double[] spawn = screen().drawn(Layer.SPAWN).getFirst();
+		rightClick(spawn[0], spawn[1]);
+		check("a right click on an icon goes to that place: " + WorldMapClient.waypoint, WorldMapClient.waypoint != null && WorldMapClient.waypoint.name().equals("Wardenfall")
+				&& WorldMapClient.waypoint.x() == 21.5);
+		check("and does not open its card", screen().selected() == null);
+		key(InputConstants.KEY_ESCAPE);
+		context.waitTicks(3);
+		check("it is at the edge when out of view: " + WaypointRenderer.last, !WaypointRenderer.last.inView() && WaypointRenderer.last.distance().endsWith("m"));
+		context.takeScreenshot("waypoint-edge");
+		stand(SPAWN, 0);
+		// South of the player, who looks there.
+		context.runOnClient(client -> WorldMapClient.waypoint = new Waypoint("Undead Crypt", 21.5, 121, 360.5, WorldMapClient.world()));
+		context.waitTicks(3);
+		check("it is in view: " + WaypointRenderer.last, WaypointRenderer.last.inView() && WaypointRenderer.last.distance().equals("40m")
+				&& Math.abs(WaypointRenderer.last.x() - width() / 2.0) < 3);
+		context.takeScreenshot("waypoint-ahead");
+		run("tp @a 21.5 121 350.5 0 0");
+		context.waitTicks(10);
+		check("still there 10 blocks away", WorldMapClient.waypoint != null);
+		run("tp @a 21.5 121 356.5 0 0");
+		context.waitTicks(10);
+		check("gone on arrival", WorldMapClient.waypoint == null && WaypointRenderer.last == null);
+		context.takeScreenshot("waypoint-reached");
+	}
+
+	private double[] waypointAt() {
+		return context.computeOnClient(client -> ((WorldMapScreen) client.gui.screen()).waypointAt());
+	}
+
+	private void rightClick(double x, double y) {
+		int scale = context.computeOnClient(client -> client.getWindow().getGuiScale());
+		context.getInput().setCursorPos(x * scale, y * scale);
+		context.waitTicks(2);
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+		context.waitTicks(3);
+	}
+
 	private void click(double x, double y) {
 		int scale = context.computeOnClient(client -> client.getWindow().getGuiScale());
 		context.getInput().setCursorPos(x * scale, y * scale);
@@ -364,6 +417,10 @@ public final class WorldMapGameTest implements FabricClientGameTest {
 		check("the real map has an arrow", screen().arrow != null);
 		key(InputConstants.KEY_SPACE);
 		sharp("live-player");
+		rightClick(width() / 2.0 + 70, height() / 2.0 + 60);
+		check("a waypoint on the real land: " + WorldMapClient.waypoint, WorldMapClient.waypoint != null
+				&& Math.abs(waypointAt()[0] - width() / 2.0 - 70) < 6 && Math.abs(waypointAt()[1] - height() / 2.0 - 60) < 25);
+		context.runOnClient(client -> WorldMapClient.waypoint = null);
 		context.getInput().scroll(6);
 		context.takeScreenshot("live-close-moving");
 		sharp("live-close");
