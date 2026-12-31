@@ -12,7 +12,7 @@ Fabric Loader 0.20.1+ and Fabric API for 26.4.1. Minecraft 26.4.1 needs Java 25.
 
 | Action | How |
 | --- | --- |
-| Open or close the map | `U` |
+| Open or close the map | `U`. It opens where you are |
 | Move the map | Drag |
 | Zoom | Scroll |
 | Go to your arrow | `Space` |

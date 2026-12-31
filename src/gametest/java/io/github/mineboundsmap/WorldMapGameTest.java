@@ -77,10 +77,20 @@ public final class WorldMapGameTest implements FabricClientGameTest {
 		key(InputConstants.KEY_U);
 		var arrow = screen().arrow;
 		check("U opens the map with an arrow: " + arrow, arrow != null);
-		check("both names are there", screen().names == 2);
+		near("it opens at the arrow", arrow.x(), width() / 2.0);
+		near("it opens at the arrow", arrow.y(), height() / 2.0);
+		context.takeScreenshot("opened");
 		near("the arrow is at Wardenfall", arrow.pictureX(), 2221.8);
 		near("the arrow is at Wardenfall", arrow.pictureY(), 1160.7);
-		check("all of the map is in the window", arrow.x() > 0 && arrow.x() < width() && arrow.y() > 0 && arrow.y() < height());
+		stand(ISLAND, 0);
+		double close = screen().arrow.x() - arrow.x();
+		stand(SPAWN, 0);
+		zoomOut();
+		stand(ISLAND, 0);
+		double far = screen().arrow.x() - width() / 2.0;
+		check("it opens zoomed in: " + close + " " + far, close > far * 2.5);
+		stand(SPAWN, 0);
+		check("both names are there", screen().names == 2);
 		near("south points to the lower right", arrow.heading(), MapView.heading(0));
 		context.takeScreenshot("stand-in");
 		// The map stays open and the arrow follows.
@@ -152,6 +162,7 @@ public final class WorldMapGameTest implements FabricClientGameTest {
 
 	private void layers() {
 		key(InputConstants.KEY_U);
+		zoomOut();
 		check("camps are there", screen().drawn(Layer.HOSTILE).size() == 1);
 		// The third row of the list, under the search box.
 		click(60, 25 + 15 + 2 * 14 + 7);
@@ -291,6 +302,15 @@ public final class WorldMapGameTest implements FabricClientGameTest {
 	private void type(String text) {
 		click(60, 12);
 		context.getInput().typeChars(text);
+		context.waitTicks(3);
+	}
+
+	/** Until all of the map is in the window. */
+	private void zoomOut() {
+		int scale = context.computeOnClient(client -> client.getWindow().getGuiScale());
+		context.getInput().setCursorPos(width() / 2.0 * scale, height() / 2.0 * scale);
+		context.waitTicks(2);
+		context.getInput().scroll(-50);
 		context.waitTicks(3);
 	}
 
