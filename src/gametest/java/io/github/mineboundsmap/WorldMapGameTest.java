@@ -322,7 +322,7 @@ public final class WorldMapGameTest implements FabricClientGameTest {
 		rightClick(width() / 2.0 + 60, height() / 2.0 + 30);
 		Waypoint set = WorldMapClient.waypoint;
 		check("a right click sets a waypoint: " + set, set != null && set.name().equals("Waypoint"));
-		double[] at = screen().waypointAt();
+		double[] at = waypointAt();
 		near("where the click was", at[0], width() / 2.0 + 60);
 		near("where the click was", at[1], height() / 2.0 + 30);
 		context.takeScreenshot("waypoint-map");
@@ -350,6 +350,10 @@ public final class WorldMapGameTest implements FabricClientGameTest {
 		context.waitTicks(10);
 		check("gone on arrival", WorldMapClient.waypoint == null && WaypointRenderer.last == null);
 		context.takeScreenshot("waypoint-reached");
+	}
+
+	private double[] waypointAt() {
+		return context.computeOnClient(client -> ((WorldMapScreen) client.gui.screen()).waypointAt());
 	}
 
 	private void rightClick(double x, double y) {
@@ -412,7 +416,7 @@ public final class WorldMapGameTest implements FabricClientGameTest {
 		sharp("live-player");
 		rightClick(width() / 2.0 + 70, height() / 2.0 + 60);
 		check("a waypoint on the real land: " + WorldMapClient.waypoint, WorldMapClient.waypoint != null
-				&& Math.abs(screen().waypointAt()[0] - width() / 2.0 - 70) < 6 && Math.abs(screen().waypointAt()[1] - height() / 2.0 - 60) < 25);
+				&& Math.abs(waypointAt()[0] - width() / 2.0 - 70) < 6 && Math.abs(waypointAt()[1] - height() / 2.0 - 60) < 25);
 		context.runOnClient(client -> WorldMapClient.waypoint = null);
 		context.getInput().scroll(6);
 		context.takeScreenshot("live-close-moving");
