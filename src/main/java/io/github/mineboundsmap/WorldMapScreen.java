@@ -9,6 +9,7 @@ import io.github.mineboundsmap.core.MapView;
 import io.github.mineboundsmap.core.Place;
 import io.github.mineboundsmap.core.Search;
 import io.github.mineboundsmap.core.Travel;
+import io.github.mineboundsmap.core.Waypoint;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -191,11 +192,12 @@ public final class WorldMapScreen extends Screen {
 		graphics.nextStratum();
 		drawPlaces(graphics);
 		graphics.nextStratum();
+		drawWaypoint(graphics);
 		Component where = drawPlayer(graphics);
 		graphics.nextStratum();
 		graphics.fill(0, height - BAR_HEIGHT, width, height, BAR);
 		graphics.text(font, where, 4, height - 11, WHITE, true);
-		Component help = Component.translatable("screen.mineboundsmap.help");
+		Component help = Component.translatable(WorldMapClient.waypoint == null ? "screen.mineboundsmap.help" : "screen.mineboundsmap.help_waypoint");
 
 		if (font.width(where) + font.width(help) + 16 < width) {
 			graphics.text(font, help, width - 4 - font.width(help), height - 11, GRAY, true);
@@ -638,6 +640,68 @@ public final class WorldMapScreen extends Screen {
 	}
 
 	/** Returns what to say about where the player is. */
+	/** Its place in the window, or null. */
+	double[] waypointAt() {
+		Waypoint waypoint = WorldMapClient.waypoint;
+		return waypoint == null || !WorldMap.placed || !WorldMapClient.here(waypoint) ? null
+				: new double[] {windowX(WorldMap.view.x(waypoint.x(), waypoint.z())),
+						windowY(WorldMap.view.y(waypoint.x(), waypoint.y(), waypoint.z()))};
+	}
+
+	private void drawWaypoint(GuiGraphicsExtractor graphics) {
+		double[] at = waypointAt();
+
+		if (at != null) {
+			graphics.pose().pushMatrix();
+			graphics.pose().translate((float) at[0], (float) at[1]);
+			WaypointRenderer.diamond(graphics);
+			graphics.pose().popMatrix();
+			graphics.nextStratum();
+		}
+	}
+
+	/** Sets the waypoint to the place or the land under the mouse, or removes it when it is there already. */
+	private void clickWaypoint(double x, double y) {
+		String world = WorldMapClient.world();
+
+		if (!WorldMap.placed || world == null || overPanel(x, y) || overCard(x, y) || y >= height - BAR_HEIGHT) {
+			return;
+		}
+
+		double[] old = waypointAt();
+
+		if (old != null && Math.hypot(x - old[0], y - old[1]) < 9) {
+			WorldMapClient.waypoint = null;
+			return;
+		}
+
+		Marker marker = markerAt(x, y);
+
+		if (marker != null) {
+			Place place = marker.place();
+			WorldMapClient.waypoint = new Waypoint(place.name(), place.x(), place.y(), place.z(), world);
+			return;
+		}
+
+		double pictureX = middleX + (x - width / 2.0) / zoom;
+		double pictureY = middleY + (y - height / 2.0) / zoom;
+
+		if (!WorldMap.view.contains(pictureX, pictureY)) {
+			return;
+		}
+
+		double[] spot = WorldMap.sharp == null ? null : WorldMap.sharp.spot(pictureX, pictureY);
+
+		if (spot == null) {
+			// Without the land's heights, the player's own is the best guess.
+			double level = minecraft.player.getY();
+			double[] block = WorldMap.view.block(pictureX, pictureY, level);
+			spot = new double[] {block[0], level, block[1]};
+		}
+
+		WorldMapClient.waypoint = new Waypoint("Waypoint", spot[0], spot[1], spot[2], world);
+	}
+
 	private Component drawPlayer(GuiGraphicsExtractor graphics) {
 		var player = minecraft.player;
 
@@ -729,6 +793,11 @@ public final class WorldMapScreen extends Screen {
 
 		// Typing goes to the search box only until something else is clicked.
 		setFocused(null);
+
+		if (WorldMap.state == WorldMap.State.READY && event.button() == InputConstants.MOUSE_BUTTON_RIGHT) {
+			clickWaypoint(event.x(), event.y());
+			return true;
+		}
 
 		if (WorldMap.state != WorldMap.State.READY || !event.isLeftMouse()) {
 			return false;

@@ -16,6 +16,8 @@ Fabric Loader 0.20.1+ and Fabric API for 26.4.1. Minecraft 26.4.1 needs Java 25.
 | Move the map | Drag |
 | Zoom | Scroll |
 | Go to your arrow | `Space` |
+| Set a waypoint | Right-click anywhere on the map, or a place's icon |
+| Remove the waypoint | Right-click it. It also goes away when you get there |
 | Read about a place | Point at its icon, or click it to see everything |
 | Find a place, mob, block or drop | Type in the search box, then press `Enter` or click a result |
 | See what a flight or warp there costs | Click a place |
@@ -39,6 +41,11 @@ some mines end a bit away from their waystone. You can only warp to waystones th
 
 Mines above your rank show no warp, because the server doesn't allow it. Warps to mines below your rank are shown at half price, as the Familiar Paths milestone gives. If you don't have it
 yet, set `familiarPaths` to `false` in `config/mineboundsmap.json`.
+
+## Waypoint
+
+You can have one waypoint at a time. While you run, an orange marker shows where it is and how far. If it is out of
+view, the marker is at the edge of the screen. It goes away when you are within 6 blocks, or when you close the game.
 
 ## Shard Rocks and Gem Rocks
 

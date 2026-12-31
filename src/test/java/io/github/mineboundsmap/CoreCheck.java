@@ -11,6 +11,7 @@ import io.github.mineboundsmap.core.Search;
 import io.github.mineboundsmap.core.SiteScript;
 import io.github.mineboundsmap.core.Travel;
 import io.github.mineboundsmap.core.Versions;
+import io.github.mineboundsmap.core.Waypoint;
 import java.io.IOException;
 import java.util.List;
 
@@ -176,6 +177,17 @@ public final class CoreCheck {
 		int side = pixel(painter, view.x(16, 17), view.y(16, 80, 17));
 		check((side >> 16 & 255) > 50 && (side >> 16 & 255) == (side >> 8 & 255) || (side & 255) > 50,
 				"the tower's side is rock: " + Integer.toHexString(side));
+		double[] spot = painter.spot(view.x(17, 17), view.y(17, 100, 17));
+		check(Math.abs(spot[0] - 17) < 0.01 && spot[1] == 100 && Math.abs(spot[2] - 17) < 0.01, "a spot on the tower: " + java.util.Arrays.toString(spot));
+		spot = painter.spot(view.x(4, 28), view.y(4, 50, 28));
+		check(Math.abs(spot[0] - 4) < 0.01 && spot[1] == 50 && Math.abs(spot[2] - 28) < 0.01, "a spot on the sea: " + java.util.Arrays.toString(spot));
+		spot = painter.spot(view.x(16, 17), view.y(16, 80, 17));
+		check(spot[1] == 100 && Math.abs(spot[0] - 17) <= 1 && Math.abs(spot[2] - 17) <= 1, "a spot on the tower's side: " + java.util.Arrays.toString(spot));
+		check(painter.spot(view.x(-4, 17), view.y(-4, 50, 17)) == null, "no spot next to the land");
+		double[] block = view.block(view.x(12, -7), view.y(12, 33, -7), 33);
+		check(Math.abs(block[0] - 12) < 1e-6 && Math.abs(block[1] + 7) < 1e-6, "back from the picture to the block");
+		Waypoint waypoint = new Waypoint("There", 10, 70, 10, "world");
+		check(waypoint.reached(13, 65, 13) && !waypoint.reached(20, 70, 10) && !waypoint.reached(10, 120, 10), "reaching a waypoint");
 		check(pixel(painter, view.x(-4, 17), view.y(-4, 50, 17)) == 0, "nothing next to the land");
 		check(pixel(painter, view.x(16, 32), view.y(16, 30, 32)) == 0, "no deep sides around the land");
 	}

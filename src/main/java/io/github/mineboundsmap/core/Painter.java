@@ -58,6 +58,47 @@ public final class Painter {
 		});
 	}
 
+	/** The block x, y and z of the land at this spot of the picture, or null where there is none. Takes crowns and roofs as land. */
+	public double[] spot(double pictureX, double pictureY) {
+		double y = ground.highest + 1;
+		double sum = (pictureX + view.left()) / MapView.DIAGONAL;
+		double difference = (pictureY + view.top() + y * MapView.UP) / MapView.DOWN;
+		double x = ((sum - difference) / 2 - ground.left) / 2;
+		double z = ((sum + difference) / 2 - ground.north) / 2;
+		double in = Math.max(0, Math.max(-x, z - ground.rows + 1e-9));
+		int column = (int) Math.floor(x + in);
+		int row = (int) Math.floor(z - in);
+
+		while (column < ground.columns && row >= 0) {
+			boolean west = column + 1 - x < z - row;
+			double out = west ? column + 1 - x : z - row;
+			int top = ground.top(column, row);
+
+			if (top != Ground.NONE && y - out * FALL * 2 <= top) {
+				double yIn = y - in * FALL * 2;
+
+				if (yIn < ground.bottom && yIn <= top) {
+					return null;
+				}
+
+				// On the top, or in the middle of the column whose side this is.
+				double at = (y - top) / (FALL * 2);
+				boolean onTop = yIn > top;
+				return new double[] {ground.left + 2 * (onTop ? x + at : column + 0.5), top, ground.north + 2 * (onTop ? z - at : row + 0.5)};
+			}
+
+			in = out;
+
+			if (west) {
+				column++;
+			} else {
+				row--;
+			}
+		}
+
+		return null;
+	}
+
 	/** The color at this spot of the picture, or 0 where there is no land. */
 	private int look(double pictureX, double pictureY) {
 		// Start just above everything. x + z and z - x follow from the spot in the picture.

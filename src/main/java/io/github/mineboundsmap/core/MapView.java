@@ -25,6 +25,13 @@ public record MapView(int left, int top, int width, int height) {
 		return (blockZ - blockX) * DOWN - blockY * UP - top;
 	}
 
+	/** The block at this height and spot of the picture: x and z. */
+	public double[] block(double pictureX, double pictureY, double blockY) {
+		double sum = (pictureX + left) / DIAGONAL;
+		double difference = (pictureY + top + blockY * UP) / DOWN;
+		return new double[] {(sum - difference) / 2, (sum + difference) / 2};
+	}
+
 	public boolean contains(double pictureX, double pictureY) {
 		return pictureX >= 0 && pictureY >= 0 && pictureX < width && pictureY < height;
 	}
