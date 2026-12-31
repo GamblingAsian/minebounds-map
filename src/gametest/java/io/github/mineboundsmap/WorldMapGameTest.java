@@ -329,14 +329,17 @@ public final class WorldMapGameTest implements FabricClientGameTest {
 		rightClick(at[0], at[1]);
 		check("a right click on it removes it", WorldMapClient.waypoint == null);
 		zoomOut();
-		double[] camp = screen().drawn(Layer.HOSTILE).getFirst();
-		rightClick(camp[0], camp[1]);
-		check("a right click on an icon goes to that place", WorldMapClient.waypoint.name().equals("Undead Crypt") && WorldMapClient.waypoint.x() == -1000);
+		stand(ISLAND, 0);
+		double[] spawn = screen().drawn(Layer.SPAWN).getFirst();
+		rightClick(spawn[0], spawn[1]);
+		check("a right click on an icon goes to that place: " + WorldMapClient.waypoint, WorldMapClient.waypoint != null && WorldMapClient.waypoint.name().equals("Wardenfall")
+				&& WorldMapClient.waypoint.x() == 21.5);
 		check("and does not open its card", screen().selected() == null);
 		key(InputConstants.KEY_ESCAPE);
 		context.waitTicks(3);
 		check("it is at the edge when out of view: " + WaypointRenderer.last, !WaypointRenderer.last.inView() && WaypointRenderer.last.distance().endsWith("m"));
 		context.takeScreenshot("waypoint-edge");
+		stand(SPAWN, 0);
 		// South of the player, who looks there.
 		context.runOnClient(client -> WorldMapClient.waypoint = new Waypoint("Undead Crypt", 21.5, 121, 360.5, WorldMapClient.world()));
 		context.waitTicks(3);
