@@ -33,6 +33,8 @@ public final class WorldMapScreen extends Screen {
 	record Arrow(double x, double y, double pictureX, double pictureY, double heading) { }
 
 	private static final double ZOOM_STEP = 1.25;
+	/** How much closer than all of the map it opens. */
+	private static final double OPENED = 3;
 	/** Closest zoom, in screen pixels per block. */
 	private static final double CLOSEST = 24;
 	private static final int BACKGROUND = 0xFF0B0E14;
@@ -160,8 +162,17 @@ public final class WorldMapScreen extends Screen {
 		}
 
 		if (zoom == 0) {
-			middleX = WorldMap.view.width() / 2.0;
-			middleY = WorldMap.view.height() / 2.0;
+			var player = minecraft.player;
+			double x = player == null ? -1 : WorldMap.view.x(player.getX(), player.getZ());
+			double y = player == null ? -1 : WorldMap.view.y(player.getX(), player.getY(), player.getZ());
+
+			if (WorldMap.placed && WorldMap.view.contains(x, y)) {
+				moveTo(x, y);
+				zoom = whole() * OPENED;
+			} else {
+				middleX = WorldMap.view.width() / 2.0;
+				middleY = WorldMap.view.height() / 2.0;
+			}
 		}
 
 		// The rocks can change while the map is open.
