@@ -12,7 +12,9 @@ public enum Layer {
 	SPAWN("spawn", "Spawn", "spawn", 11, true),
 	/** Not from the site: rocks that the player found. */
 	SHARD_ROCKS("shard-rocks", "Shard Rocks", "shard-rock", 11, false),
-	GEM_ROCKS("gem-rocks", "Gem Rocks", "gem-rock", 11, false);
+	GEM_ROCKS("gem-rocks", "Gem Rocks", "gem-rock", 11, false),
+	/** Not from the site: where the player died. */
+	DEATHS("deaths", "Deaths", "death", 12, true);
 
 	/** The site's name for it. */
 	public final String id;

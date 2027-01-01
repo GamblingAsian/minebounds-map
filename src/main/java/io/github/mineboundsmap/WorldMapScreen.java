@@ -113,6 +113,8 @@ public final class WorldMapScreen extends Screen {
 	public WorldMapScreen() {
 		super(Component.translatable("screen.mineboundsmap.title"));
 		WorldMap.load();
+		// Which deaths are shown depends on the dimension.
+		WorldMap.refresh();
 	}
 
 	@Override
@@ -327,6 +329,11 @@ public final class WorldMapScreen extends Screen {
 			return;
 		}
 
+		if (name.equals(Layer.DEATHS.icon)) {
+			drawCross(graphics, x, y, size, faded ? 0x40000000 : 0xFF000000);
+			return;
+		}
+
 		WorldMap.Icon icon = WorldMap.icons.get(name);
 
 		if (icon == null) {
@@ -339,6 +346,18 @@ public final class WorldMapScreen extends Screen {
 		graphics.blit(WorldMap.iconTexture, RenderSystem.getSamplerCache().getSampler(AddressMode.CLAMP_TO_EDGE,
 				AddressMode.CLAMP_TO_EDGE, FilterMode.LINEAR, FilterMode.NEAREST, false),
 				x, y, x + size, y + size, icon.left(), icon.right(), top, top + icon.bottom());
+	}
+
+	/** A red cross with a dark edge. */
+	private static void drawCross(GuiGraphicsExtractor graphics, int x, int y, int size, int alpha) {
+		for (int edge = 1; edge >= 0; edge--) {
+			int color = edge == 1 ? alpha : alpha | 0xFF4040;
+
+			for (int row = 2; row < size - 1; row++) {
+				graphics.fill(x + row - 1 - edge, y + row - edge, x + row + 1 + edge, y + row + 1 + edge, color);
+				graphics.fill(x + size - row - 1 - edge, y + row - edge, x + size - row + 1 + edge, y + row + 1 + edge, color);
+			}
+		}
 	}
 
 	/** A diamond shape with a dark edge, lighter on its left side. */
@@ -531,6 +550,10 @@ public final class WorldMapScreen extends Screen {
 			lines.add(colored(open ? "Open now, closes in " + time : "Closed, opens in " + time, open ? 0xFF6CE89B : 0xFFFF8578));
 		}
 
+		if (place.layer() == Layer.DEATHS) {
+			lines.add(colored("Right-click to delete this marker", GRAY));
+		}
+
 		// Only after a click, because it is long.
 		if (place == selected) {
 			if (isRock(place)) {
@@ -543,7 +566,7 @@ public final class WorldMapScreen extends Screen {
 		place.mobs().forEach(mob -> lines.add(colored(mob.count() + "x " + mob.title(), 0xFFFFB0A8)));
 
 		if (!place.blocks().isEmpty()) {
-			lines.add(colored("Blocks: ", GRAY).append(colored(String.join(", ", place.blocks()), WHITE)));
+			lines.add(colored(place.layer() == Layer.DEATHS ? "You lost: " : "Blocks: ", GRAY).append(colored(String.join(", ", place.blocks()), WHITE)));
 		}
 
 		// The rarest first.
@@ -654,7 +677,7 @@ public final class WorldMapScreen extends Screen {
 		if (at != null) {
 			graphics.pose().pushMatrix();
 			graphics.pose().translate((float) at[0], (float) at[1]);
-			WaypointRenderer.diamond(graphics);
+			WaypointRenderer.diamond(graphics, WaypointRenderer.COLOR);
 			graphics.pose().popMatrix();
 			graphics.nextStratum();
 		}
@@ -679,6 +702,12 @@ public final class WorldMapScreen extends Screen {
 
 		if (marker != null) {
 			Place place = marker.place();
+
+			if (place.layer() == Layer.DEATHS) {
+				Deaths.remove(place);
+				return;
+			}
+
 			WorldMapClient.waypoint = new Waypoint(place.name(), place.x(), place.y(), place.z(), world);
 			return;
 		}

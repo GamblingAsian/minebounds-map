@@ -2,6 +2,7 @@ package io.github.mineboundsmap;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.sun.net.httpserver.HttpServer;
+import io.github.mineboundsmap.core.Death;
 import io.github.mineboundsmap.core.Layer;
 import io.github.mineboundsmap.core.MapView;
 import io.github.mineboundsmap.core.Picture;
@@ -53,6 +54,7 @@ public final class WorldMapGameTest implements FabricClientGameTest {
 			search();
 			layers();
 			waypoint();
+			deaths();
 			rocks();
 			sharedRocks();
 			live();
@@ -355,6 +357,70 @@ public final class WorldMapGameTest implements FabricClientGameTest {
 		context.takeScreenshot("waypoint-reached");
 	}
 
+	private void die() {
+		stand(SPAWN, 0);
+		run("clear @a");
+		run("give @a bread 12");
+		run("give @a iron_sword");
+		context.waitTicks(40);
+		run("kill @a");
+		context.waitTicks(20);
+		context.runOnClient(client -> {
+			client.player.respawn();
+			client.gui.setScreen(null);
+		});
+		context.waitTicks(100);
+	}
+
+	private List<Death> dead() {
+		return context.computeOnClient(client -> Deaths.here());
+	}
+
+	private void deaths() {
+		die();
+		List<Death> all = dead();
+		check("a death is marked: " + all, all.size() == 1 && Math.abs(all.getFirst().x() - 21.5) < 1 && Math.abs(all.getFirst().z() - 320.5) < 1
+				&& all.getFirst().lost().equals(Map.of("Bread", 12, "Iron Sword", 1)));
+		run("tp @a 21.5 121 290.5 0 0");
+		context.waitTicks(3);
+		check("it is seen in the world: " + WaypointRenderer.lastDeath, WaypointRenderer.lastDeath != null && WaypointRenderer.lastDeath.inView()
+				&& WaypointRenderer.lastDeath.distance().equals("30m"));
+		context.takeScreenshot("death-ahead");
+		key(InputConstants.KEY_U);
+		double[] at = screen().drawn(Layer.DEATHS).getFirst();
+		click(at[0], at[1]);
+		check("a click shows what was lost", screen().selected() != null && screen().selected().blocks().size() == 2);
+		context.takeScreenshot("death-map");
+		rightClick(at[0], at[1]);
+		check("a right click deletes it and sets no waypoint", dead().isEmpty()
+				&& screen().drawn(Layer.DEATHS).isEmpty() && WorldMapClient.waypoint == null);
+		key(InputConstants.KEY_ESCAPE);
+
+		die();
+		// Where Vellius stands.
+		stand(place(Layer.NPC, "Vellius", 137, 115, 288, List.of()), 0);
+		context.waitTicks(70);
+		run("give @a cobblestone 3");
+		context.waitTicks(10);
+		check("other items do not count", dead().size() == 1);
+		run("give @a bread 12");
+		context.waitTicks(10);
+		check("buying back removes the marker", dead().isEmpty());
+		context.takeScreenshot("death-vellius");
+
+		die();
+		// Off to the side, so that the dropped items are not picked up too.
+		stand(place(Layer.NPC, "Nearby", 31.5, 121, 320.5, List.of()), 0);
+		context.waitTicks(70);
+		run("give @a bread 12");
+		context.waitTicks(10);
+		check("still there with the sword missing", dead().size() == 1);
+		run("give @a iron_sword");
+		context.waitTicks(10);
+		check("picking everything up removes it", dead().isEmpty());
+		run("clear @a");
+	}
+
 	private double[] waypointAt() {
 		return context.computeOnClient(client -> ((WorldMapScreen) client.gui.screen()).waypointAt());
 	}
@@ -411,7 +477,7 @@ public final class WorldMapGameTest implements FabricClientGameTest {
 
 		for (Layer layer : Layer.values()) {
 			// Rocks are not from the site.
-			check("the real map has " + layer.label, layer == Layer.SHARD_ROCKS || layer == Layer.GEM_ROCKS || WorldMap.places.stream().anyMatch(place -> place.layer() == layer));
+			check("the real map has " + layer.label, layer == Layer.SHARD_ROCKS || layer == Layer.GEM_ROCKS || layer == Layer.DEATHS || WorldMap.places.stream().anyMatch(place -> place.layer() == layer));
 		}
 
 		check("the real map has an arrow", screen().arrow != null);

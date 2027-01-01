@@ -6,6 +6,8 @@ import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.commands.CommandEncoder;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
+import io.github.mineboundsmap.core.Death;
+import io.github.mineboundsmap.core.Layer;
 import io.github.mineboundsmap.core.MapView;
 import io.github.mineboundsmap.core.Painter;
 import io.github.mineboundsmap.core.Picture;
@@ -194,9 +196,11 @@ final class WorldMap {
 
 	/** Puts the places together again after a rock was added or removed. */
 	static void refresh() {
-		// From the top of the picture to the bottom, so that icons further down are in front.
-		places = Stream.concat(sitePlaces.stream(), placed ? Rocks.places().stream() : Stream.empty())
-				.sorted(Comparator.comparingDouble(place -> view.y(place.x(), place.y(), place.z()))).toList();
+		// From the top of the picture to the bottom, so that icons further down are in front. Deaths are in front of everything.
+		places = Stream.concat(sitePlaces.stream(), placed
+				? Stream.concat(Rocks.places().stream(), Deaths.here().stream().map(Death::place)) : Stream.empty())
+				.sorted(Comparator.comparing((Place place) -> place.layer() == Layer.DEATHS)
+						.thenComparingDouble(place -> view.y(place.x(), place.y(), place.z()))).toList();
 	}
 
 	static GpuTextureView upload(String name, List<NativeImage> levels) {
