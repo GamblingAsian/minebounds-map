@@ -6,7 +6,8 @@
   "description": "Opens the MineBounds world map in full screen, with an arrow where you are.",
   "environment": "client",
   "entrypoints": {
-    "client": ["io.github.mineboundsmap.WorldMapClient"]
+    "client": ["io.github.mineboundsmap.WorldMapClient"],
+    "gamblingasian:menu": ["io.github.mineboundsmap.MenuEntry"]
   },
   "mixins": ["mineboundsmap.mixins.json"],
   "depends": {
