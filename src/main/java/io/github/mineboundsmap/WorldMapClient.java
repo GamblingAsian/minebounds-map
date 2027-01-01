@@ -51,6 +51,8 @@ public final class WorldMapClient implements ClientModInitializer {
 				}
 			}
 
+			Deaths.tick(client);
+
 			if (waypoint != null && here(waypoint)
 					&& waypoint.reached(client.player.getX(), client.player.getY(), client.player.getZ())) {
 				say("You reached " + waypoint.name() + ".", ChatFormatting.GREEN);
@@ -79,7 +81,10 @@ public final class WorldMapClient implements ClientModInitializer {
 			return false;
 		});
 
-		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> rank = 0);
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+			rank = 0;
+			client.execute(Deaths::disconnected);
+		});
 
 		ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
 				dispatcher.register(ClientCommands.literal("updateworldmap").executes(context -> {
@@ -108,7 +113,7 @@ public final class WorldMapClient implements ClientModInitializer {
 		return waypoint.world().equals(world());
 	}
 
-	private static void say(String text, ChatFormatting color) {
+	static void say(String text, ChatFormatting color) {
 		Minecraft.getInstance().gui.hud.getChat()
 				.addClientSystemMessage(Component.literal("[MineBounds Map] " + text).withStyle(color));
 	}

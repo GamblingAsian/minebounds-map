@@ -18,6 +18,7 @@ Fabric Loader 0.20.1+ and Fabric API for 26.4.1. Minecraft 26.4.1 needs Java 25.
 | Go to your arrow | `Space` |
 | Set a waypoint | Right-click anywhere on the map, or a place's icon |
 | Remove the waypoint | Right-click it. It also goes away when you get there |
+| Delete a death marker | Right-click it on the map |
 | Read about a place | Point at its icon, or click it to see everything |
 | Find a place, mob, block or drop | Type in the search box, then press `Enter` or click a result |
 | See what a flight or warp there costs | Click a place |
@@ -46,6 +47,15 @@ yet, set `familiarPaths` to `false` in `config/mineboundsmap.json`.
 
 You can have one waypoint at a time. While you run, an orange marker shows where it is and how far. If it is out of
 view, the marker is at the edge of the screen. It goes away when you are within 6 blocks, or when you close the game.
+
+## Death markers
+
+When you die and lose items, the map marks the spot with a red cross and lists what you lost. You also see the spot
+while you play, like the waypoint. The marker goes away when you get items back from Vellius, when you have picked up
+everything again, or when you right-click it. Markers are kept in `config/mineboundsmap-deaths.json`.
+
+The server doesn't tell the mod about any of this, so it compares your inventory before and after. It can't see what you
+lost from your Backpack. If an item you lost turns up in your inventory within 10 blocks of Vellius, it counts as bought back.
 
 ## Shard Rocks and Gem Rocks
 

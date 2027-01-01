@@ -1,5 +1,7 @@
 package io.github.mineboundsmap;
 
+import io.github.mineboundsmap.core.Death;
+import io.github.mineboundsmap.core.DeathWatch;
 import io.github.mineboundsmap.core.Ground;
 import io.github.mineboundsmap.core.Layer;
 import io.github.mineboundsmap.core.MapView;
@@ -14,6 +16,7 @@ import io.github.mineboundsmap.core.Versions;
 import io.github.mineboundsmap.core.Waypoint;
 import java.io.IOException;
 import java.util.List;
+import java.util.Map;
 
 /** Dependency-free checks, run by "gradle build". */
 public final class CoreCheck {
@@ -25,6 +28,7 @@ public final class CoreCheck {
 		land();
 		travel();
 		rocks();
+		deaths();
 		picture("/lossy.webp");
 		picture("/lossless.webp");
 		check(Versions.isNewer("1.10.0", "1.9.2") && !Versions.isNewer("1.0.0", "1.0.0"), "versions");
@@ -136,6 +140,43 @@ public final class CoreCheck {
 		check(rock.same(new Rock(false, 101, 70.5, -20)) && !rock.same(new Rock(true, 100.5, 70, -20.5))
 				&& !rock.same(new Rock(false, 104.5, 70, -20.5)), "the same rock");
 		check(rock.equals(Rock.of(rock.place(false))) && rock.place(true).layer() == Layer.SHARD_ROCKS && rock.place(true).name().equals("Shard Rock"), "a rock's marker");
+	}
+
+	/** Plays ticks at a spot and returns the death that was noticed, or null. */
+	private static Death play(DeathWatch watch, int ticks, String world, double x, float health, Map<String, Integer> bag) {
+		Death death = null;
+
+		for (int i = 0; i < ticks; i++) {
+			Death noticed = watch.tick(world, x, 70, 0, health, () -> bag, 1000);
+			death = noticed == null ? death : noticed;
+		}
+
+		return death;
+	}
+
+	private static void deaths() {
+		Map<String, Integer> full = Map.of("Pickaxe", 1, "Bread", 12, "Sword", 1);
+		Map<String, Integer> kept = Map.of("Pickaxe", 1, "Bread", 2);
+		Map<String, Integer> lost = Map.of("Bread", 10, "Sword", 1);
+		DeathWatch watch = new DeathWatch();
+		play(watch, 50, "a", 500, 20, full);
+		check(play(watch, 30, "a", 500, 0, Map.of()) == null && watch.busy(), "waits for the respawn");
+		Death death = play(watch, 100, "a", 0, 20, kept);
+		check(death != null && death.x() == 500 && death.world().equals("a") && death.lost().equals(lost), "the game's own death: " + death);
+		check(death.place().blocks().contains("10x Bread") && death.place().layer() == Layer.DEATHS, "its marker");
+
+		play(watch, 50, "a", 500, 20, full);
+		play(watch, 20, "a", 500, 4, full);
+		death = play(watch, 100, "b", 0, 20, kept);
+		check(death != null && death.x() == 500 && death.lost().equals(lost), "moved away after being hurt: " + death);
+
+		play(watch, 300, "a", 500, 20, full);
+		check(play(watch, 100, "a", 0, 20, kept) == null, "a warp is no death");
+		play(watch, 300, "a", 500, 20, full);
+		play(watch, 20, "a", 500, 4, full);
+		check(play(watch, 100, "a", 0, 20, full) == null, "nothing lost, no marker");
+		play(watch, 20, "a", 0, 4, full);
+		check(play(watch, 300, "a", 0, 20, kept) == null, "eating and selling is no death");
 	}
 
 	private static Place stop(String name, double x, double y, double z) {
