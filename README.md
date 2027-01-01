@@ -43,6 +43,8 @@ some mines end a bit away from their waystone. You can only warp to waystones th
 Mines above your rank show no warp, because the server doesn't allow it. Warps to mines below your rank are shown at half price, as the Familiar Paths milestone gives. If you don't have it
 yet, set `familiarPaths` to `false` in `config/mineboundsmap.json`.
 
+All settings are also in the [MineBounds Mod Menu](https://github.com/GamblingAsian/minebounds-mod-menu) (F8), if you have that mod.
+
 ## Waypoint
 
 You can have one waypoint at a time. While you run, an orange marker shows where it is and how far. If it is out of
